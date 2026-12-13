@@ -2,7 +2,7 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0–9 are implemented. Continue with [Phase 10](#phase-10). The Phase 2 live two-device check still requires the owner’s private login.
+**Resume here** — Phases 0–10 are implemented. Continue with [Phase 11](#phase-11). The Phase 2 live two-device check still requires the owner’s private login.
 
 ## Progress
 
@@ -18,7 +18,7 @@ Build a private job application tracker at your own pace. Pick a phase whose dep
 | [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Complete    |
 | [8](#phase-8)   | Dashboard and analytics                           | 5        | Complete    |
 | [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Complete    |
-| [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Pending     |
+| [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Complete    |
 | [11](#phase-11) | Data export and refinements                       | 7, 10    | Pending     |
 | [12](#phase-12) | Testing and production deployment                 | 11       | Pending     |
 
@@ -245,17 +245,19 @@ Suggested commit — `feat(analytics): add configurable Sankey diagrams`
 
 ### Interview progression Sankey
 
-- [ ] Add a switch between custom dimensions and interview progression.
-- [ ] Group recorded status changes by application in sequence order. Build nodes from the sequence number and status ID so reopened applications and repeated rounds move forward in the chart.
-- [ ] Represent skipped stages and current endpoints as recorded. Preserve the same application date filter as the dashboard.
-- [ ] Show stage conversion percentages and the applications behind a selected flow.
+- [x] Add a switch between custom dimensions and interview progression.
+- [x] Group recorded status changes by application in sequence order. Build nodes from the sequence number and status ID so reopened applications and repeated rounds move forward in the chart.
+- [x] Represent skipped stages and current endpoints as recorded. Preserve the same application date filter as the dashboard.
+- [x] Show stage conversion percentages and the applications behind a selected flow.
 
 **Verify**
 
-- [ ] Test Applied → Interview → Offer, direct rejection, repeated rounds, a reopened application and an application with only its initial status.
-- [ ] Compare paths and counts against history. Ensure repeated statuses never create a circular link and current endpoints remain accurate.
+- [x] Test Applied → Interview → Offer, direct rejection, repeated rounds, a reopened application and an application with only its initial status.
+- [x] Compare paths and counts against history. Ensure repeated statuses never create a circular link and current endpoints remain accurate.
 
 **Checkpoint** — Both analytics modes are ready.
+
+Verified ordered paths, exact endpoints, repeated statuses, archived labels and stage denominators with fixtures. In Chrome at 320, 375 and 1360 pixels, a selected flow opened the expected three records and a one-record date range showed only its initial status.
 
 Suggested commit — `feat(analytics): visualize interview progression and conversion rates`
 

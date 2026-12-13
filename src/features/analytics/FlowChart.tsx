@@ -18,10 +18,12 @@ const path = sankeyLinkHorizontal<FlowNode, Ribbon>()
 
 export function FlowChart({
   graph,
+  progression = false,
   titles,
   total,
   inspect,
 }: {
+  progression?: boolean
   graph: FlowGraph
   titles: string[]
   total: number
@@ -46,28 +48,54 @@ export function FlowChart({
   const gutter = width >= 740 && width / titles.length >= 285 ? 158 : 6
   const layout = useMemo(() => {
     // D3 mutates its input. Keep the aggregated nodes and links immutable.
-    return sankey<FlowNode, Ribbon>()
-      .nodeId((n) => n.id)
-      .nodeWidth(10)
-      .nodePadding(24)
-      .extent([
-        [gutter, 12],
-        [width - gutter, height - 12],
-      ])({
-      nodes: graph.nodes.map((n) => ({ ...n })),
-      links: graph.links.map((l) => ({ ...l })),
-    })
+    return (
+      sankey<FlowNode, Ribbon>()
+        .nodeId((n) => n.id)
+        // Keep terminal statuses at their recorded step even on short paths.
+        .nodeAlign((node) => node.layer)
+        .nodeWidth(10)
+        .nodePadding(24)
+        .extent([
+          [gutter, 12],
+          [width - gutter, height - 12],
+        ])({
+        nodes: graph.nodes.map((n) => ({ ...n, fixedValue: n.count })),
+        links: graph.links.map((l) => ({ ...l })),
+      })
+    )
   }, [graph, gutter, height, width])
-  const describe = (link: Ribbon) =>
-    link.label + ' · ' + link.value + ' of ' + total + ' (' + percent(link.value, total) + ')'
+  const describe = (link: Ribbon) => {
+    const base = link.sourceCount ?? total
+    const prefix = progression ? titles[link.layer] + ' · ' : ''
+    return (
+      prefix +
+      link.label +
+      ' · ' +
+      link.value +
+      ' of ' +
+      base +
+      ' (' +
+      percent(link.value, base) +
+      ')'
+    )
+  }
   const open = (link: Ribbon) =>
-    inspect({ title: link.label + ' · ' + percent(link.value, total), rows: link.rows })
+    inspect({
+      title: progression
+        ? titles[link.layer] +
+          ' · ' +
+          link.label +
+          ' · ' +
+          percent(link.value, link.sourceCount ?? total)
+        : link.label + ' · ' + percent(link.value, total),
+      rows: link.rows,
+    })
   const active = hover === undefined ? undefined : layout.links[hover]
   return (
     <>
       {width > space && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Scroll the chart sideways to see all axes.
+          Scroll the chart sideways to see all {progression ? 'steps' : 'axes'}.
         </p>
       )}
       <div className="mt-4 overflow-x-auto" ref={container}>
@@ -76,9 +104,23 @@ export function FlowChart({
           aria-label="Sankey diagram"
           className="block"
           width={width}
-          height={height}
-          viewBox={'0 0 ' + width + ' ' + height}
+          height={height + (progression ? 24 : 0)}
+          viewBox={
+            '0 ' + (progression ? -24 : 0) + ' ' + width + ' ' + (height + (progression ? 24 : 0))
+          }
         >
+          {progression &&
+            titles.map((title, i) => (
+              <text
+                key={i}
+                x={gutter + 5 + (i * (width - gutter * 2 - 10)) / (titles.length - 1)}
+                y={-6}
+                textAnchor={i === 0 ? 'start' : i === titles.length - 1 ? 'end' : 'middle'}
+                className="fill-muted-foreground text-xs font-medium"
+              >
+                {title}
+              </text>
+            ))}
           <defs>
             {layout.links.map((link, i) => {
               const source = link.source as (typeof layout.nodes)[number]
@@ -93,12 +135,16 @@ export function FlowChart({
                 >
                   <stop
                     data-color={source.color}
-                    style={{ stopColor: 'var(--tone,' + palette[source.rank] + ')' }}
+                    style={{
+                      stopColor: 'var(--tone,' + palette[source.rank % palette.length] + ')',
+                    }}
                   />
                   <stop
                     offset="1"
                     data-color={target.color}
-                    style={{ stopColor: 'var(--tone,' + palette[target.rank] + ')' }}
+                    style={{
+                      stopColor: 'var(--tone,' + palette[target.rank % palette.length] + ')',
+                    }}
                   />
                 </linearGradient>
               )
@@ -145,7 +191,7 @@ export function FlowChart({
                   height={Math.max(1, node.y1! - node.y0!)}
                   rx={2}
                   data-color={node.color}
-                  style={{ fill: 'var(--tone,' + palette[node.rank] + ')' }}
+                  style={{ fill: 'var(--tone,' + palette[node.rank % palette.length] + ')' }}
                 />
                 <text
                   x={x}

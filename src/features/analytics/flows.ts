@@ -69,6 +69,7 @@ export type FlowNode = {
   color?: string
 }
 export type FlowLink = {
+  sourceCount?: number
   source: string
   target: string
   value: number

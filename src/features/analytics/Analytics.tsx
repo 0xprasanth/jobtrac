@@ -21,7 +21,7 @@ export function Analytics({ client }: { client: TrackerClient }) {
       pages((from, to) =>
         client
           .from('status_history')
-          .select('application_id,status_id')
+          .select('application_id,status_id,sequence')
           .order('id')
           .range(from, to)
           .abortSignal(signal),
@@ -29,6 +29,7 @@ export function Analytics({ client }: { client: TrackerClient }) {
   })
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const [progress, setProgress] = useState(false)
   const [axes, setAxes] = useState(defaults)
   const [selection, inspect] = useState<Group>()
   const reset = () => {
@@ -128,6 +129,9 @@ export function Analytics({ client }: { client: TrackerClient }) {
           </section>
           <Suspense fallback={<Loading>Loading chart…</Loading>}>
             <SankeyPanel
+              history={history.data!}
+              progress={progress}
+              setProgress={setProgress}
               selected={axes}
               set={setAxes}
               rows={stats.rows}

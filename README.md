@@ -2,7 +2,7 @@
 
 A private job application tracker for desktop and mobile. The goal is quick entry on a phone, an editable table on desktop and Sankey diagrams for exploring interview progress.
 
-**Current status** — Phases 0–9 are implemented. The next milestone is a separate interview progression diagram based on recorded status changes.
+**Current status** — Phases 0–10 are implemented, including both Sankey modes.
 
 - [Implementation roadmap](docs/IMPLEMENTATION.md) — milestones, dependencies and acceptance checks
 - [Database migrations](docs/DATABASE_MIGRATIONS.md) — local testing, hosted deployment, verification and recovery
@@ -29,7 +29,8 @@ Open the URL Vite prints, usually [localhost port 5173](http://localhost:5173). 
 - On phones, tap **Add application** at the bottom. Expand **More details** for optional and custom fields. Change status right on a card or tap its title to edit. You can add the tracker to your home screen. It requires an internet connection.
 - **Analytics** filters by application date, including both endpoints. Select a count, month or status to inspect its records. Active uses the original Applied, Screening, Assessment and Interview statuses. Interviews, offers and rejections each count an application once if it ever reached that stage, even after a rename. Conversion percentages use all applications in the date range.
 - **Application flow** starts with Resume → Current status. Choose two to four different axes, use arrows to move them, or remove an axis. The pickers list compatible fields. Weeks begin on Monday. Numeric ranges include their lower bound and exclude their upper bound. Each layer shows up to eight categories, with blanks under **Unspecified** and smaller groups under **Other**.
-- Hover or focus a ribbon for its share of all filtered applications. Tap it or use **Inspect a flow** to see matching records. On a narrow screen, scroll the chart sideways to reach additional axes. The diagram compares field values for the same applications. It does not infer interview sequences.
+- Hover or focus a ribbon for its share of all filtered applications. Tap it or use **Inspect a flow** to see matching records. On a narrow screen, scroll the chart sideways to reach additional axes.
+- **Interview progression** follows recorded changes in order for the same application date range. Each step is one recorded status, so reopened applications and repeated interviews can revisit a status later. A ribbon’s percentage uses everyone at its starting status and step, including applications still there. Select a ribbon or a current endpoint to inspect the records.
 - **Settings** lets you choose a light or dark theme and comfortable or compact table rows. These two preferences stay in the current browser after sign-out. The moon or sun button switches themes directly.
 - Open the account menu to check the signed-in email address or **Sign out**. Use Tab and Enter to reach controls, arrow keys to navigate menus and Escape to close a menu or dialog.
 

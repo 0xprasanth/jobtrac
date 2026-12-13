@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { aggregate, dimensions, dateBucket, defaults, type Axis } from '@/features/analytics/flows'
 import type { Application, Catalog, Column } from '@/features/applications/model'
+import { progression } from '@/features/analytics/progression'
 import { fixture } from './tracker'
 
 const types: Column['field_type'][] = ['text', 'checkbox', 'dropdown', 'url', 'number', 'date']
@@ -120,4 +121,59 @@ test('calendar grouping uses Monday and never shifts across time zones', () => {
     { field: 'custom.date', period: 'month' },
   ])
   expect(graph.links[0]?.label).toBe('2026 → Feb 2026')
+})
+
+test('progression uses sequence, source counts and exact endpoints for skipped, repeated and reopened stages', () => {
+  const paths = [[0, 1, 2], [0, 3], [0, 1, 0, 1], [0, 3, 0, 1, 2], [0], [1], [0, 2], [0, 1, 1]]
+  const records = paths.map((path, i) => ({ ...rows[i]!, status_id: 's' + path.at(-1) }))
+  const history = paths
+    .flatMap((path, i) =>
+      path.map((n, index) => ({
+        application_id: String(i),
+        status_id: 's' + n,
+        sequence: index + 1,
+      })),
+    )
+    .reverse()
+  const renamed = {
+    ...catalog,
+    options: catalog.options.map((o) =>
+      o.id === 's1' ? { ...o, label: 'Panel', is_archived: true } : o,
+    ),
+  }
+  const { graph, current, titles } = progression(records, renamed, history)
+  expect(titles).toHaveLength(5)
+  expect(graph.links.find((l) => l.source === '1:s0' && l.target === '2:s1')).toMatchObject({
+    sourceCount: 7,
+    value: 3,
+    label: 'Applied → Panel',
+  })
+  expect(graph.links.find((l) => l.source === '1:s0' && l.target === '2:s2')?.rows).toEqual([
+    records[6],
+  ])
+  for (const [i, path] of paths.entries()) {
+    const actual = graph.links
+      .filter((l) => l.rows.includes(records[i]!))
+      .sort((a, b) => a.layer - b.layer)
+    expect(actual.map((l) => [l.source, l.target])).toEqual(
+      path.slice(1).map((id, j) => [j + 1 + ':s' + path[j], j + 2 + ':s' + id]),
+    )
+    expect(current.filter((c) => c.rows.includes(records[i]!)).map((c) => c.node.id)).toEqual([
+      path.length + ':s' + path.at(-1),
+    ])
+  }
+  for (const node of graph.nodes) {
+    const outgoing = graph.links.filter((l) => l.source === node.id)
+    expect(
+      outgoing.every((link) => graph.nodes.find((n) => n.id === link.target)!.layer > node.layer),
+    ).toBe(true)
+    expect(
+      outgoing.reduce((sum, l) => sum + l.value, 0) +
+        (current.find((c) => c.node.id === node.id)?.rows.length ?? 0),
+    ).toBe(node.count)
+  }
+  const filtered = progression([records[4]!], renamed, history)
+  expect(filtered.graph.links).toEqual([])
+  expect(filtered.current[0]?.rows).toEqual([records[4]])
+  expect(progression(records, renamed, []).missing).toEqual(records)
 })
