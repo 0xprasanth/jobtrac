@@ -2,25 +2,25 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0 and 1 are complete. [Phase 2](#phase-2) covers private sign-in and owner provisioning. [Phase 3](#phase-3) can also be started independently.
+**Resume here** — Phases 0–2 are implemented. [Phase 3](#phase-3) covers the application layout and design system. The live two-device check below requires the owner's private login.
 
 ## Progress
 
-| Phase           | Milestone                                         | Requires | Status   |
-| --------------- | ------------------------------------------------- | -------- | -------- |
-| [0](#phase-0)   | Project foundation                                | —        | Complete |
-| [1](#phase-1)   | Database architecture                             | 0        | Complete |
-| [2](#phase-2)   | Authentication                                    | 1        | Pending  |
-| [3](#phase-3)   | Application layout and design system              | 0        | Pending  |
-| [4](#phase-4)   | Application CRUD · first usable MVP               | 2, 3     | Pending  |
-| [5](#phase-5)   | Interactive data table                            | 4        | Pending  |
-| [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Pending  |
-| [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Pending  |
-| [8](#phase-8)   | Dashboard and analytics                           | 5        | Pending  |
-| [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Pending  |
-| [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Pending  |
-| [11](#phase-11) | Data export and refinements                       | 7, 10    | Pending  |
-| [12](#phase-12) | Testing and production deployment                 | 11       | Pending  |
+| Phase           | Milestone                                         | Requires | Status      |
+| --------------- | ------------------------------------------------- | -------- | ----------- |
+| [0](#phase-0)   | Project foundation                                | —        | Complete    |
+| [1](#phase-1)   | Database architecture                             | 0        | Complete    |
+| [2](#phase-2)   | Authentication                                    | 1        | Implemented |
+| [3](#phase-3)   | Application layout and design system              | 0        | Pending     |
+| [4](#phase-4)   | Application CRUD · first usable MVP               | 2, 3     | Pending     |
+| [5](#phase-5)   | Interactive data table                            | 4        | Pending     |
+| [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Pending     |
+| [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Pending     |
+| [8](#phase-8)   | Dashboard and analytics                           | 5        | Pending     |
+| [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Pending     |
+| [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Pending     |
+| [11](#phase-11) | Data export and refinements                       | 7, 10    | Pending     |
+| [12](#phase-12) | Testing and production deployment                 | 11       | Pending     |
 
 ### Working one phase at a time
 
@@ -80,7 +80,7 @@ Default statuses are Applied (blue), Screening (cyan), Assessment (amber), Inter
 - [x] Save and reload an application. Change status twice, then edit notes. Expect exactly three history records.
 - [x] Verify anonymous and cross-owner access fail for reads and writes.
 
-Verified in disposable PostgreSQL 17 with simulated Supabase Auth roles. The hosted project is linked and the migration remains local. See [database development](../README.md#database-development) for verification and type generation.
+Verified in disposable PostgreSQL 17 with simulated Supabase Auth roles. Migration `20261213151000` was applied to the linked project during Phase 2. See [database development](../README.md#database-development) for verification and type generation.
 
 Suggested commit — `feat(database): add application schema, access policies and status history`
 
@@ -88,14 +88,15 @@ Suggested commit — `feat(database): add application schema, access policies an
 
 ### Authentication
 
-- [ ] Configure Supabase email and password authentication. Provision one owner, disable public signup and seed the owner's statuses once.
-- [ ] Build a minimal login screen, restore sessions and protect private views during startup.
-- [ ] Handle invalid credentials and expired sessions. Clear personal data from client caches on logout.
+- [x] Configure Supabase email and password authentication. Provision one owner, disable public signup and seed the owner's statuses once.
+- [x] Build a minimal login screen, restore sessions and protect private views during startup.
+- [x] Handle invalid credentials and expired sessions. Clear personal data from client caches on logout.
 
 **Verify**
 
-- [ ] Sign in on desktop and phone. Refresh both and confirm the session persists.
-- [ ] Sign out and revisit a protected view. Verify no personal data appears and registration is closed.
+- [x] Verify one confirmed account, eight default statuses, disabled public signup and row level security on all four hosted tables.
+- [x] Test login, restoration, sign-out and a subsequent reload in Chrome at desktop, tablet and phone sizes with simulated Supabase responses. Confirm the signed-out view contains no private data.
+- [ ] Confirm [live sign-in and refresh](../README.md#private-sign-in) on desktop and phone with the owner's credentials, then verify signing out on one leaves the other signed in.
 
 Suggested commit — `feat(auth): implement private authentication and session management`
 

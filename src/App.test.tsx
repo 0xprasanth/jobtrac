@@ -6,15 +6,16 @@ import { createSupabaseClient } from '@/lib/supabase'
 test('renders setup instructions when configuration is missing', () => {
   expect(createSupabaseClient()).toBeNull()
   expect(createSupabaseClient('https://example.supabase.co', '  ')).toBeNull()
-  const html = renderToStaticMarkup(<App configured={false} />)
-  expect(html).toContain('Job application tracker')
+  const html = renderToStaticMarkup(<App client={null} />)
+  expect(html).toContain('Connect Supabase')
   expect(html).toContain('.env.local')
 })
 
 test('initializes the SDK with sample settings without contacting a live project', () => {
   const client = createSupabaseClient('https://example.supabase.co', 'sb_publishable_test')
   expect(client?.auth).toBeDefined()
-  const html = renderToStaticMarkup(<App configured={Boolean(client)} />)
-  expect(html).toContain('Supabase client initialized')
+  const html = renderToStaticMarkup(<App client={client} />)
+  expect(html).toContain('Checking your session')
+  expect(html).not.toContain('Sign out')
   expect(html).not.toContain('.env.local')
 })

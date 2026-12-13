@@ -48,3 +48,56 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+.flow-panel {
+  @apply relative flex h-44 items-center overflow-hidden md:h-auto md:min-h-svh;
+  background-color: #103b35;
+  background-image: radial-gradient(#c4efd121 0.9px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.flow-lines {
+  stroke-width: 1.6;
+}
+
+@media (width < 48rem) {
+  .flow-lines {
+    stroke-width: 5;
+  }
+  .flow-lines path:not(:nth-child(3n + 1)) {
+    display: none;
+  }
+}
+
+@media (width < 48rem) and (height < 40rem) {
+  .flow-panel {
+    height: 5rem;
+  }
+  .flow-art {
+    display: none;
+  }
+}
+
+.auth-content h1 {
+  @apply text-[2rem] leading-[1.14] font-semibold tracking-[-0.045em] lg:text-[2.5rem];
+}
+
+.auth-content label {
+  @apply block text-sm font-medium;
+}
+
+.login-input {
+  @apply mt-2 flex h-[52px] items-center gap-3 rounded-lg border border-[#c4cfc9] bg-white pr-1 pl-4 text-muted-foreground focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15;
+}
+
+.login-input input {
+  @apply h-full w-full min-w-0 text-base text-foreground outline-none placeholder:text-[#718079];
+}
+
+.auth-content button {
+  @apply cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-75;
+}
+
+.auth-action {
+  @apply min-h-[52px] w-full rounded-lg bg-primary font-semibold text-primary-foreground transition-colors hover:bg-[#104d3e];
+}

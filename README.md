@@ -2,7 +2,7 @@
 
 A private job application tracker for desktop and mobile. The goal is quick entry on a phone, an editable table on desktop and Sankey diagrams for exploring interview progress.
 
-**Current status** — Phases 0 and 1 are complete. The app shows a setup screen. The database schema, access policies and history triggers are ready to migrate. Sign-in comes in Phase 2 and application entry in Phase 4.
+**Current status** — Phase 2 adds private email and password sign-in. After signing in, you can verify your account and sign out of this browser. The workspace layout comes in Phase 3 and application entry in Phase 4.
 
 - [Implementation roadmap](docs/IMPLEMENTATION.md) — milestones, dependencies and acceptance checks
 - [Database migrations](docs/DATABASE_MIGRATIONS.md) — local testing, hosted deployment, verification and recovery
@@ -40,7 +40,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=
 
 Vite includes `VITE_` values in the browser bundle. Keep database passwords, access tokens, secret keys and service role keys out of these variables.
 
-Restart `pnpm dev`. “Supabase client initialized” confirms that the SDK loaded its settings. It does not verify connectivity or the database schema.
+Restart `pnpm dev`. A configured browser shows the sign-in form or restores a saved session. Missing settings display the “Connect Supabase” screen.
 
 ### Link the hosted project
 
@@ -53,6 +53,21 @@ pnpm exec supabase projects list
 ```
 
 Confirm the linked reference matches the intended project. Linking leaves the hosted schema unchanged.
+
+## Private sign-in
+
+For a fresh project, complete this setup once. The linked ARP-JT project already has an owner.
+
+1. Enable email authentication, disable [Allow new users to sign up](https://supabase.com/docs/guides/auth/general-configuration) and keep anonymous sign-ins disabled. The local stack uses these settings in `supabase/config.jsonc`. Hosted Auth settings are separate.
+2. Apply the [tracker migration](docs/DATABASE_MIGRATIONS.md) to the same project the browser uses.
+3. In Supabase Authentication → Users, choose **Add user → Create new user**. Enter your own email and password and enable **Auto Confirm** for your account. Keep the password out of the repository and environment files. Only provision your own account. Any additional confirmed account could sign in to its own isolated workspace.
+4. Sign in and refresh. The app verifies the user with Supabase and provisions any missing default statuses before showing the signed-in view. Repeat sign-ins preserve custom labels and archived options.
+
+The SDK persists the session in browser storage and refreshes it automatically. **Sign out** clears this browser’s session and removes the private view, leaving other devices signed in. See [Supabase sign-out scopes](https://supabase.com/docs/reference/javascript/auth-signout).
+
+If the tracker is unavailable after login, check connectivity and confirm that the migration created `public.ensure_default_statuses()` in the browser’s project. Select **Try again** once the issue is resolved.
+
+Run `pnpm test tests/auth.test.tsx` to exercise authentication with simulated API responses. For a live check, sign in on your phone and desktop, refresh each, then sign out on one device and refresh both. The signed-out browser should show only the sign-in form.
 
 ## Database development
 
@@ -85,3 +100,4 @@ Follow the [database migration guide](docs/DATABASE_MIGRATIONS.md) to apply SQL 
 - [`src/types/database.ts`](src/types/database.ts) contains generated types for the public schema.
 - [`supabase/migrations/`](supabase/migrations/) holds versioned SQL changes.
 - [`tests/database.test.ts`](tests/database.test.ts) checks the schema, ownership rules and interview history.
+- [`tests/auth.test.tsx`](tests/auth.test.tsx) checks login, session restoration, error recovery and sign-out.

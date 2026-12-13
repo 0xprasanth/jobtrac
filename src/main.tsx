@@ -6,6 +6,6 @@ import '@/index.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App configured={Boolean(supabase)} />
+    <App client={supabase} />
   </StrictMode>,
 )
