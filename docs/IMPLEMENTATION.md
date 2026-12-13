@@ -1,0 +1,289 @@
+# ARP-JT implementation roadmap
+
+Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
+
+**Resume here** — Phase 0 is complete locally. [Connect a hosted Supabase project](../README.md#connect-a-supabase-project) to finish the remaining setup.
+
+## Progress
+
+| Phase           | Milestone                                         | Requires | Status      |
+| --------------- | ------------------------------------------------- | -------- | ----------- |
+| [0](#phase-0)   | Project foundation                                | —        | In progress |
+| [1](#phase-1)   | Database architecture                             | 0        | Pending     |
+| [2](#phase-2)   | Authentication                                    | 1        | Pending     |
+| [3](#phase-3)   | Application layout and design system              | 0        | Pending     |
+| [4](#phase-4)   | Application CRUD · first usable MVP               | 2, 3     | Pending     |
+| [5](#phase-5)   | Interactive data table                            | 4        | Pending     |
+| [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Pending     |
+| [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Pending     |
+| [8](#phase-8)   | Dashboard and analytics                           | 5        | Pending     |
+| [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Pending     |
+| [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Pending     |
+| [11](#phase-11) | Data export and refinements                       | 7, 10    | Pending     |
+| [12](#phase-12) | Testing and production deployment                 | 11       | Pending     |
+
+### Working one phase at a time
+
+1. Choose a phase, check its dependencies and read the existing code. Mark it **In progress**.
+2. Implement only that phase. Add dependencies as needed. Check off finished tasks and keep the remaining items visible if you pause.
+3. Run `pnpm check` and the verification steps in the phase. Record any blocker beside the relevant item.
+4. Update the table and resume note. Use **Paused**, **Blocked** or **Complete** as appropriate. Summarize the changes and suggest the commit below.
+5. Stop at the checkpoint. Start another phase when selected. Example requests include “Continue Phase 0”, “Check Phase 4 acceptance criteria” and “Implement Phase 7 only”.
+
+## Phase 0
+
+### Project foundation
+
+Start a clean development environment and establish the connection to Supabase.
+
+- [x] Initialize Git on `main`, select Node 24 with NVM and pin pnpm.
+- [x] Scaffold React, Vite and strict TypeScript. Map `@/` to `src/` and replace starter content with a setup screen.
+- [x] Configure ESLint, Prettier, Vitest, Tailwind CSS, shadcn/ui and Lucide React.
+- [x] Create the [project layout](../README.md#project-layout), README and roadmap.
+- [x] Install Supabase JS and initialize the project-local CLI and migrations directory.
+- [x] Add `.env.example` and ignore local environment files and CLI state.
+- [ ] Sign in to Supabase, create the free hosted project and link it to the CLI. **Waiting for owner login.**
+- [ ] Populate `.env.local` with the project URL and publishable key.
+
+**Verify**
+
+- [x] Vite starts and the setup screen renders in Chrome without credentials.
+- [x] Lint, formatting, type checks, smoke tests and the production build pass.
+- [x] The SDK initializes with test values and Git ignores `.env.local`.
+- [ ] Confirm the intended project is linked and the app initializes with its real public settings.
+
+Suggested commit — `chore: scaffold application and configure development environment`
+
+## Phase 1
+
+### Database architecture
+
+Use PostgreSQL migrations to support editable fields and accurate interview history from the first application.
+
+- [ ] Define four owner-scoped tables with UUID keys, foreign keys, constraints and indexes. Prevent references to another owner's records.
+- [ ] Enable row level security on all four tables and restrict reads and writes to the owner.
+- [ ] Record the initial status and every subsequent status change with a database trigger. Ignore unrelated edits. Preserve sequence when changes have the same timestamp.
+- [ ] Prepare default status provisioning and generate TypeScript types from the schema.
+
+| Table                | Records                                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `applications`       | Owner, company, position, status ID, application date, numeric salary, website, notes, resume ID, custom values in JSONB keyed by field ID, created and updated timestamps |
+| `column_definitions` | Owner, stable field ID, name, type, display order, visibility and archive state                                                                                            |
+| `dropdown_options`   | Owner, field identifier, stable option ID, label, colour, display order and archive state                                                                                  |
+| `status_history`     | Owner, application ID, status ID, sequence and timestamp                                                                                                                   |
+
+Default statuses are Applied (blue), Screening (cyan), Assessment (amber), Interview (purple), Offer (green), Rejected (red), Ghosted (grey) and Withdrawn (orange). Use stable identifiers for metrics so a label change preserves meaning.
+
+**Verify**
+
+- [ ] Rebuild a disposable database using migrations. Compile generated types.
+- [ ] Save and reload an application. Change status twice, then edit notes. Expect exactly three history records.
+- [ ] Verify anonymous and cross-owner access fail for reads and writes.
+
+Suggested commit — `feat(database): add application schema, access policies and status history`
+
+## Phase 2
+
+### Authentication
+
+- [ ] Configure Supabase email and password authentication. Provision one owner, disable public signup and seed the owner's statuses once.
+- [ ] Build a minimal login screen, restore sessions and protect private views during startup.
+- [ ] Handle invalid credentials and expired sessions. Clear personal data from client caches on logout.
+
+**Verify**
+
+- [ ] Sign in on desktop and phone. Refresh both and confirm the session persists.
+- [ ] Sign out and revisit a protected view. Verify no personal data appears and registration is closed.
+
+Suggested commit — `feat(auth): implement private authentication and session management`
+
+## Phase 3
+
+### Application layout and design system
+
+- [ ] Define typography, spacing, neutral backgrounds, subtle borders and restrained accent colours for light and dark themes.
+- [ ] Build responsive navigation for Applications and Analytics, with settings and theme controls.
+- [ ] Create shared page headers, buttons, inputs, dialogs, dropdowns, loading indicators, error states and empty states.
+- [ ] Keep the desktop workspace compact. Put Add application beside the page heading and search, filters, sorting and column controls above the table.
+
+**Verify**
+
+- [ ] Navigate the primary views on desktop and mobile. Check both themes, keyboard focus and readable contrast.
+
+Suggested commit — `feat(ui): establish design system and responsive application shell`
+
+## Phase 4
+
+### Application CRUD
+
+- [ ] Add TanStack Query for reads and mutations, React Hook Form for editing and Zod for validation.
+- [ ] Build a basic table and shared create and edit form. Add delete confirmation, save feedback and error recovery.
+- [ ] Support all eight initial columns with the defaults below.
+
+| Field            | Input and behaviour                                                                      |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| Company          | Required text                                                                            |
+| Position         | Required text                                                                            |
+| Interview status | Editable dropdown, defaults to Applied                                                   |
+| Date applied     | Calendar, defaults to the local date, stored as a date and displayed as DD/MM/YYYY       |
+| Salary           | Optional number                                                                          |
+| Website          | Optional text, open valid HTTP or HTTPS addresses as links                               |
+| Notes            | Optional multiline text                                                                  |
+| Resume file name | Optional searchable dropdown with reusable filenames and inline creation, no file upload |
+
+**Verify**
+
+- [ ] Create an entry with company and position alone. Reload it on another device and check the date and status defaults.
+- [ ] Edit all fields, confirm status history changes and delete a test entry. Simulate a failed save and verify the form retains its input.
+
+**Checkpoint** — The tracker can now store real applications.
+
+Suggested commit — `feat(applications): implement application CRUD and validation`
+
+## Phase 5
+
+### Interactive data table
+
+- [ ] Add TanStack Table, sticky headers, resizing and column visibility controls.
+- [ ] Build inline editors including status dropdowns, calendar selection and expandable notes.
+- [ ] Support global search, column sorting, status filters and date filters together.
+- [ ] Save with Enter, cancel with Escape and move between cells with Tab. Roll back optimistic updates after failed saves.
+
+**Verify**
+
+- [ ] Combine search, filters and sorting, then edit a row without opening its full form.
+- [ ] Cancel one edit and force another to fail. Verify previous values remain in the table and database.
+
+Suggested commit — `feat(table): add inline editing, filtering and column controls`
+
+## Phase 6
+
+### Custom columns and dropdowns
+
+- [ ] Build Add column and column settings for text, number, dropdown, date, checkbox and URL fields.
+- [ ] Support renaming, reordering, hiding and archiving custom columns. Save settings per owner.
+- [ ] Manage options for interview status, resume filenames and custom dropdowns. Allow adding, renaming, recolouring, ordering and archiving options.
+- [ ] Render custom values in the table and application forms. Store values by stable IDs and preserve references to archived options.
+
+**Verify**
+
+- [ ] Create one field of each type without a schema change. Verify values and preferences on both devices.
+- [ ] Rename a column and a status, then archive a used option. Existing data and history must remain readable.
+
+Suggested commit — `feat(columns): support dynamic fields and editable dropdown options`
+
+## Phase 7
+
+### Mobile experience
+
+- [ ] Use a compact card list with touch-friendly filters and quick status updates.
+- [ ] Add a persistent Add application button that opens a bottom sheet. Show company, position, Applied and today's date initially.
+- [ ] Expand More details for all remaining fields, including custom ones. Keep Save accessible with the keyboard open.
+- [ ] Add a web app manifest and home-screen icons. Keep the initial release online-only.
+
+**Verify**
+
+- [ ] Log an application using two inputs, edit every field on mobile and verify the result on desktop after refresh.
+- [ ] Check for overflow at 375px and verify touch controls, keyboard behaviour and date selection.
+
+**Checkpoint** — The tracker supports everyday desktop and mobile entry.
+
+Suggested commit — `feat(mobile): add quick entry and responsive application cards`
+
+## Phase 8
+
+### Dashboard and analytics
+
+- [ ] Build Analytics with one date-range filter based on date applied. Use the same filtered application IDs for all charts, counts and drill-downs.
+- [ ] Count total and active applications, interviews reached, offers and rejections. Treat Applied, Screening, Assessment and Interview as active by default.
+- [ ] Count each application once per reached stage using history. Divide distinct applications reaching interview or offer by total filtered applications for the respective conversion rates.
+- [ ] Show monthly activity, current status distribution and clickable summary metrics.
+
+**Verify**
+
+- [ ] Match summary counts to a fixture with repeated stages, changed labels and a date boundary. Verify zero results display cleanly.
+- [ ] Change the date range and inspect the matching records for each metric.
+
+Suggested commit — `feat(analytics): add application metrics and date filters`
+
+## Phase 9
+
+### Custom Sankey diagrams
+
+- [ ] Lazy-load D3 Sankey. Separate the aggregation utility from the responsive SVG component.
+- [ ] Let the user select, add, remove and reorder two to four distinct compatible dimensions. Show the choices in each picker.
+- [ ] Support company, position, current status, resume, custom text, dropdowns and checkboxes. Group dates by week, month or year and numbers such as salary into ranges. Exclude notes and URLs.
+- [ ] Start with Resume → Current status. Other examples include Position → Status and Source → Position → Status.
+- [ ] Group blanks under Unspecified and smaller categories under Other for crowded dimensions. Qualify nodes by dimension and count applications between adjacent nodes.
+- [ ] Show counts and percentages on hover or tap. Let the user select a flow to inspect its applications.
+
+**Verify**
+
+- [ ] Reorder dimensions, add a compatible custom column and change the date range. Check that each layer accounts for all filtered applications.
+- [ ] Test missing values, duplicate labels across dimensions, crowded categories, touch interaction and a small screen.
+
+Suggested commit — `feat(analytics): add configurable Sankey diagrams`
+
+## Phase 10
+
+### Interview progression Sankey
+
+- [ ] Add a switch between custom dimensions and interview progression.
+- [ ] Group recorded status changes by application in sequence order. Build nodes from the sequence number and status ID so reopened applications and repeated rounds move forward in the chart.
+- [ ] Represent skipped stages and current endpoints as recorded. Preserve the same application date filter as the dashboard.
+- [ ] Show stage conversion percentages and the applications behind a selected flow.
+
+**Verify**
+
+- [ ] Test Applied → Interview → Offer, direct rejection, repeated rounds, a reopened application and an application with only its initial status.
+- [ ] Compare paths and counts against history. Ensure repeated statuses never create a circular link and current endpoints remain accurate.
+
+**Checkpoint** — Both analytics modes are ready.
+
+Suggested commit — `feat(analytics): visualize interview progression and conversion rates`
+
+## Phase 11
+
+### Data export and refinements
+
+- [ ] Export all or filtered applications as CSV with custom fields and readable dropdown labels.
+- [ ] Add a JSON backup covering applications, configuration, options and history.
+- [ ] Persist table layout preferences and a display currency, defaulting to INR.
+- [ ] Review loading and error states, keyboard accessibility, dark mode and mobile layouts. Remove unused dependencies and components.
+
+**Verify**
+
+- [ ] Check exported values and row counts against source records, including multiline notes and quoted fields.
+- [ ] Confirm preferences survive reloads. Run the main workflows using only the keyboard.
+
+Suggested commit — `feat(settings): add data exports and personal preferences`
+
+## Phase 12
+
+### Testing and production deployment
+
+- [ ] Extend Vitest coverage for dates, salary validation, custom fields, status changes and Sankey aggregation. Verify database isolation with anonymous and second-user tests.
+- [ ] Add Playwright coverage for login, desktop CRUD and phone quick entry. Test empty and large datasets.
+- [ ] Run `pnpm check`, browser tests and a production preview. Check bundle sizes and verify chart code loads only on Analytics.
+- [ ] Prepare GitHub and Vercel Hobby configuration for Vite, using `pnpm build` and `dist/`. Check current free-tier limits.
+- [ ] Obtain explicit authorization before publishing the repository or deploying.
+- [ ] Set production public environment variables and authentication URLs. Apply reviewed migrations, verify policies and deploy.
+- [ ] Document development, production setup, deployment and backup procedures. Prepare the v1.0.0 release.
+
+**Verify**
+
+- [ ] Confirm automated tests and production builds pass. Check browser assets for private credentials.
+- [ ] Verify private sign-in, logout and persistence across desktop and phone in production. Review Vercel and Supabase logs for startup or authentication errors and confirm free-tier usage.
+
+Suggested commit — `chore(release): prepare job application tracker v1.0.0`
+
+## Future backlog
+
+These ideas are outside the first release.
+
+- [ ] Follow-up reminders and interview calendar integration
+- [ ] Resume PDF uploads and previews
+- [ ] Job description storage and a browser extension for capturing jobs
+- [ ] CSV import, offline support and synchronization
+- [ ] Activity heatmap and PNG or SVG Sankey exports
+- [ ] AI-assisted job description extraction
