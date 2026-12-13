@@ -103,7 +103,7 @@ export default function Workspace({
           </p>
         )}
         <QueryClientProvider client={cache}>
-          {analytics ? <Analytics /> : <Applications client={client} />}
+          {analytics ? <Analytics client={client} /> : <Applications client={client} />}
         </QueryClientProvider>
       </main>
     </>

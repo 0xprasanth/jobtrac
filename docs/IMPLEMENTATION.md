@@ -2,7 +2,7 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0–7 are implemented. Continue with [Phase 8](#phase-8). The Phase 2 live two-device check still requires the owner’s private login.
+**Resume here** — Phases 0–8 are implemented. Continue with [Phase 9](#phase-9). The Phase 2 live two-device check still requires the owner’s private login.
 
 ## Progress
 
@@ -12,11 +12,11 @@ Build a private job application tracker at your own pace. Pick a phase whose dep
 | [1](#phase-1)   | Database architecture                             | 0        | Complete    |
 | [2](#phase-2)   | Authentication                                    | 1        | Implemented |
 | [3](#phase-3)   | Application layout and design system              | 0        | Complete    |
-| [4](#phase-4)   | Application CRUD · first usable MVP               | Complete | Pending     |
-| [5](#phase-5)   | Interactive data table                            | Complete | Pending     |
-| [6](#phase-6)   | Custom columns and dropdowns                      | Complete | Pending     |
-| [7](#phase-7)   | Mobile experience · complete personal tracker     | Complete | Pending     |
-| [8](#phase-8)   | Dashboard and analytics                           | 5        | Pending     |
+| [4](#phase-4)   | Application CRUD · first usable MVP               | 2, 3     | Complete    |
+| [5](#phase-5)   | Interactive data table                            | 4        | Complete    |
+| [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Complete    |
+| [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Complete    |
+| [8](#phase-8)   | Dashboard and analytics                           | 5        | Complete    |
 | [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Pending     |
 | [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Pending     |
 | [11](#phase-11) | Data export and refinements                       | 7, 10    | Pending     |
@@ -207,15 +207,17 @@ Suggested commit — `feat(mobile): add quick entry and responsive application c
 
 ### Dashboard and analytics
 
-- [ ] Build Analytics with one date-range filter based on date applied. Use the same filtered application IDs for all charts, counts and drill-downs.
-- [ ] Count total and active applications, interviews reached, offers and rejections. Treat Applied, Screening, Assessment and Interview as active by default.
-- [ ] Count each application once per reached stage using history. Divide distinct applications reaching interview or offer by total filtered applications for the respective conversion rates.
-- [ ] Show monthly activity, current status distribution and clickable summary metrics.
+- [x] Build Analytics with one date-range filter based on date applied. Use the same filtered application IDs for all charts, counts and drill-downs.
+- [x] Count total and active applications, interviews reached, offers and rejections. Treat Applied, Screening, Assessment and Interview as active by default.
+- [x] Count each application once per reached stage using history. Divide distinct applications reaching interview or offer by total filtered applications for the respective conversion rates.
+- [x] Show monthly activity, current status distribution and clickable summary metrics.
 
 **Verify**
 
-- [ ] Match summary counts to a fixture with repeated stages, changed labels and a date boundary. Verify zero results display cleanly.
-- [ ] Change the date range and inspect the matching records for each metric.
+- [x] Match summary counts to a fixture with repeated stages, changed labels and a date boundary. Verify zero results display cleanly.
+- [x] Change the date range and inspect the matching records for each metric.
+
+The analytics fixture checks repeated interview events, a later offer, archived and renamed labels, inclusive boundaries, drill-down membership and empty results.
 
 Suggested commit — `feat(analytics): add application metrics and date filters`
 

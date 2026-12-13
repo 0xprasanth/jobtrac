@@ -229,3 +229,48 @@ test('mobile quick entry only needs two inputs and card status writes through', 
   click('More details')
   screen.getByLabelText('Notes')
 })
+
+test('analytics drill-downs share one inclusive date range and count each stage once', async () => {
+  const { api, client } = fixture()
+  const view = openWorkspace(client)
+  await create()
+  await screen.findByText('Application added')
+  view.unmount()
+  const { applications, dropdown_options, status_history } = api.db
+  const first = applications[0]!
+  first.date_applied = '2026-01-01'
+  first.status_id = 's2'
+  dropdown_options[1]!.label = 'Panel'
+  dropdown_options[1]!.is_archived = true
+  dropdown_options[2]!.label = 'Accepted'
+  applications.push(
+    { ...first, id: '2', company: 'Active Co', status_id: 's0', date_applied: '2026-02-01' },
+    { ...first, id: '3', company: 'Excluded', date_applied: '2026-02-02' },
+  )
+  for (const status_id of ['s1', 's3', 's1', 's2'])
+    status_history.push({ ...status_history[0]!, status_id })
+  history.replaceState({}, '', '#analytics')
+  openWorkspace(client)
+  await screen.findByRole('button', { name: /Applications 3/ })
+  change('Applied from', '2026-01-01')
+  change('Applied through', '2026-02-01')
+  for (const name of [
+    /Applications 2/,
+    /Active 1/,
+    /Interviews 1 50%/,
+    /Offers 1 50%/,
+    /Rejections 1/,
+    /Accepted 1/,
+    /1 Jan 2026/,
+  ]) {
+    fireEvent.click(screen.getByRole('button', { name }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.textContent).not.toContain('Excluded')
+    expect(dialog.textContent).toContain(name.source === 'Active 1' ? 'Active Co' : 'Northstar')
+    fireEvent.click(screen.getByRole('button', { name: /^Close / }))
+  }
+  change('Applied through', '2025-12-31')
+  screen.getByText('No applications in this range')
+  click('Clear dates')
+  screen.getByRole('button', { name: /Applications 3/ })
+})
