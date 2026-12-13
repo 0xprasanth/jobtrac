@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react'
+import { useMobile } from '@/lib/useMobile'
+import { ChevronDown } from 'lucide-react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/controls'
@@ -19,6 +22,28 @@ export function ApplicationEditor({
   client: TrackerClient
   close: (message?: string) => void
 }) {
+  const mobile = useMobile()
+  const [details, expand] = useState(false)
+  const quick = mobile && !row && !details
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!mobile || !viewport) return
+    function resize() {
+      const root = document.documentElement
+      root.style.setProperty('--sheet-height', viewport!.height + 'px')
+      root.style.setProperty(
+        '--sheet-bottom',
+        Math.max(0, window.innerHeight - viewport!.height - viewport!.offsetTop) + 'px',
+      )
+    }
+    resize()
+    viewport.addEventListener('resize', resize)
+    viewport.addEventListener('scroll', resize)
+    return () => {
+      viewport.removeEventListener('resize', resize)
+      viewport.removeEventListener('scroll', resize)
+    }
+  }, [mobile])
   const save = useSave(client, catalog)
   const form = useForm({
     resolver: zodResolver(validation(catalog)),
@@ -31,7 +56,7 @@ export function ApplicationEditor({
     <Dialog
       title={remove ? 'Delete application' : row ? 'Edit application' : 'Add application'}
       onClose={dismiss}
-      className={remove ? '' : 'sm:w-[36rem]'}
+      className={remove ? '' : 'entry-sheet sm:w-[36rem]'}
     >
       <form
         noValidate
@@ -56,35 +81,47 @@ export function ApplicationEditor({
           </p>
         ) : (
           <fieldset disabled={save.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
-            {activeFields(catalog).map((field) => (
-              <Controller
-                key={field}
-                name={field}
-                control={form.control}
-                render={({ field: input, fieldState: { error } }) => (
-                  <label
-                    className={
-                      'grid min-w-0 content-start gap-1.5 text-sm ' +
-                      (field === 'notes' || field === 'resume' ? 'sm:col-span-2' : '')
-                    }
-                  >
-                    <span className="font-medium">{fieldName(field, catalog)}</span>
-                    <FieldInput
-                      field={field}
-                      row={row}
-                      catalog={catalog}
-                      value={input.value}
-                      onChange={input.onChange}
-                    />
-                    {error && (
-                      <span role="alert" className="text-destructive">
-                        {error.message}
-                      </span>
-                    )}
-                  </label>
-                )}
-              />
-            ))}
+            {activeFields(catalog)
+              .slice(0, quick ? 4 : undefined)
+              .map((field) => (
+                <Controller
+                  key={field}
+                  name={field}
+                  control={form.control}
+                  render={({ field: input, fieldState: { error } }) => (
+                    <label
+                      className={
+                        'grid min-w-0 content-start gap-1.5 text-sm ' +
+                        (field === 'notes' || field === 'resume' ? 'sm:col-span-2' : '')
+                      }
+                    >
+                      <span className="font-medium">{fieldName(field, catalog)}</span>
+                      <FieldInput
+                        field={field}
+                        row={row}
+                        catalog={catalog}
+                        value={input.value}
+                        onChange={input.onChange}
+                      />
+                      {error && (
+                        <span role="alert" className="text-destructive">
+                          {error.message}
+                        </span>
+                      )}
+                    </label>
+                  )}
+                />
+              ))}
+            {quick && (
+              <Button
+                variant="ghost"
+                className="justify-start px-0 text-primary"
+                onClick={() => expand(true)}
+              >
+                More details
+                <ChevronDown />
+              </Button>
+            )}
           </fieldset>
         )}
         {save.isError && (
@@ -93,7 +130,7 @@ export function ApplicationEditor({
             If it changed elsewhere, reopen it.
           </p>
         )}
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="entry-actions mt-6 flex justify-end gap-2">
           <Button onClick={dismiss} disabled={save.isPending}>
             Cancel
           </Button>

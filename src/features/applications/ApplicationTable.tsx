@@ -11,6 +11,9 @@ import type { TrackerClient } from '@/lib/supabase'
 import { Button, Input } from '@/components/ui/controls'
 import { Dropdown, MenuChoice } from '@/components/ui/overlays'
 import { DateInput } from './Fields'
+import { useMobile } from '@/lib/useMobile'
+import { Cards } from './Cards'
+import { draft } from './model'
 import { InlineCell } from './InlineCell'
 import {
   displayValue,
@@ -33,6 +36,7 @@ export function ApplicationTable({
   client: TrackerClient
   edit: (editor: Editor) => void
 }) {
+  const mobile = useMobile()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [from, setFrom] = useState('')
@@ -106,30 +110,32 @@ export function ApplicationTable({
           <ListFilter />
           Filters{count ? ' (' + count + ')' : ''}
         </Button>
-        <Dropdown
-          title="Visible columns"
-          trigger={
-            <Button>
-              <Columns3 />
-              Columns
-            </Button>
-          }
-        >
-          {table
-            .getAllLeafColumns()
-            .filter((c) => fields.includes(c.id as Field))
-            .map((c) => (
-              <MenuChoice
-                key={c.id}
-                checked={c.getIsVisible()}
-                disabled={!c.getCanHide()}
-                onSelect={(e) => e.preventDefault()}
-                onCheckedChange={() => c.toggleVisibility()}
-              >
-                {c.columnDef.header as string}
-              </MenuChoice>
-            ))}
-        </Dropdown>
+        {!mobile && (
+          <Dropdown
+            title="Visible columns"
+            trigger={
+              <Button>
+                <Columns3 />
+                Columns
+              </Button>
+            }
+          >
+            {table
+              .getAllLeafColumns()
+              .filter((c) => fields.includes(c.id as Field))
+              .map((c) => (
+                <MenuChoice
+                  key={c.id}
+                  checked={c.getIsVisible()}
+                  disabled={!c.getCanHide()}
+                  onSelect={(e) => e.preventDefault()}
+                  onCheckedChange={() => c.toggleVisibility()}
+                >
+                  {c.columnDef.header as string}
+                </MenuChoice>
+              ))}
+          </Dropdown>
+        )}
       </div>
       {filters && (
         <div className="mb-4 grid items-end gap-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-[1fr_1fr_1fr_auto]">
@@ -174,91 +180,107 @@ export function ApplicationTable({
           Couldn’t save that edit. Check your connection and try again.
         </p>
       )}
-      <div className="max-h-[65dvh] overflow-auto rounded-xl border bg-card">
-        <table
-          aria-label="Applications"
-          className="application-table"
-          style={{ width: table.getTotalSize() + 98 }}
-        >
-          <thead>
-            <tr>
-              {table.getFlatHeaders().map((h) => {
-                const direction = h.column.getIsSorted()
-                return (
-                  <th
-                    key={h.id}
-                    style={{ width: h.getSize() }}
-                    aria-sort={
-                      direction === 'asc' ? 'ascending' : direction ? 'descending' : 'none'
-                    }
-                  >
-                    <button
-                      className="flex w-full items-center gap-1"
-                      onClick={h.column.getToggleSortingHandler()}
+      {mobile ? (
+        <Cards
+          rows={rows.map((r) => r.original)}
+          data={data}
+          edit={edit}
+          busy={save.isPending}
+          changeStatus={(row, id) =>
+            save.mutate({
+              row,
+              values: { ...draft(data, row), status_id: id },
+              optimistic: { ...row, status_id: id },
+            })
+          }
+        />
+      ) : (
+        <div className="max-h-[65dvh] overflow-auto rounded-xl border bg-card">
+          <table
+            aria-label="Applications"
+            className="application-table"
+            style={{ width: table.getTotalSize() + 98 }}
+          >
+            <thead>
+              <tr>
+                {table.getFlatHeaders().map((h) => {
+                  const direction = h.column.getIsSorted()
+                  return (
+                    <th
+                      key={h.id}
+                      style={{ width: h.getSize() }}
+                      aria-sort={
+                        direction === 'asc' ? 'ascending' : direction ? 'descending' : 'none'
+                      }
                     >
-                      <span className="truncate">{h.column.columnDef.header as string}</span>
-                      {direction === 'asc' ? (
-                        <ArrowUp size={14} />
-                      ) : direction ? (
-                        <ArrowDown size={14} />
-                      ) : null}
-                    </button>
-                    <div
-                      className="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none select-none hover:bg-primary/30"
-                      onMouseDown={h.getResizeHandler()}
-                      onTouchStart={h.getResizeHandler()}
-                      onDoubleClick={() => h.column.resetSize()}
-                    />
-                  </th>
-                )
-              })}
-              <th className="right-0">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ original: row, getVisibleCells }) => (
-              <tr key={row.id}>
-                {getVisibleCells().map((cell) => (
-                  <td key={cell.id} data-entry>
-                    <InlineCell
-                      row={row}
-                      data={data}
-                      field={cell.column.id as Field}
-                      save={(values, optimistic) => save.mutate({ row, values, optimistic })}
-                    />
-                  </td>
-                ))}
-                <td className="sticky right-0 border-l bg-card">
-                  <Button
-                    variant="ghost"
-                    className="px-2"
-                    aria-label={'Edit ' + row.company}
-                    onClick={() => edit({ row })}
-                  >
-                    <Pencil />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="px-2 text-destructive"
-                    aria-label={'Delete ' + row.company}
-                    onClick={() => edit({ row, remove: true })}
-                  >
-                    <Trash2 />
-                  </Button>
-                </td>
+                      <button
+                        className="flex w-full items-center gap-1"
+                        onClick={h.column.getToggleSortingHandler()}
+                      >
+                        <span className="truncate">{h.column.columnDef.header as string}</span>
+                        {direction === 'asc' ? (
+                          <ArrowUp size={14} />
+                        ) : direction ? (
+                          <ArrowDown size={14} />
+                        ) : null}
+                      </button>
+                      <div
+                        className="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none select-none hover:bg-primary/30"
+                        onMouseDown={h.getResizeHandler()}
+                        onTouchStart={h.getResizeHandler()}
+                        onDoubleClick={() => h.column.resetSize()}
+                      />
+                    </th>
+                  )
+                })}
+                <th className="right-0">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {!rows.length && (
-          <div className="p-8 text-center">
-            <p>No matching applications</p>
-            <Button className="mt-3" onClick={clear}>
-              Clear search and filters
-            </Button>
-          </div>
-        )}
-      </div>
+            </thead>
+            <tbody>
+              {rows.map(({ original: row, getVisibleCells }) => (
+                <tr key={row.id}>
+                  {getVisibleCells().map((cell) => (
+                    <td key={cell.id} data-entry>
+                      <InlineCell
+                        row={row}
+                        data={data}
+                        field={cell.column.id as Field}
+                        save={(values, optimistic) => save.mutate({ row, values, optimistic })}
+                      />
+                    </td>
+                  ))}
+                  <td className="sticky right-0 border-l bg-card">
+                    <Button
+                      variant="ghost"
+                      className="px-2"
+                      aria-label={'Edit ' + row.company}
+                      onClick={() => edit({ row })}
+                    >
+                      <Pencil />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="px-2 text-destructive"
+                      aria-label={'Delete ' + row.company}
+                      onClick={() => edit({ row, remove: true })}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {!rows.length && (
+        <div className="p-8 text-center">
+          <p>No matching applications</p>
+          <Button className="mt-3" onClick={clear}>
+            Clear search and filters
+          </Button>
+        </div>
+      )}
     </>
   )
 }

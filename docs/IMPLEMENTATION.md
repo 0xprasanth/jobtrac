@@ -2,7 +2,7 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0–6 are implemented. Continue with [Phase 7](#phase-7). The Phase 2 live two-device check still requires the owner’s private login.
+**Resume here** — Phases 0–7 are implemented. Continue with [Phase 8](#phase-8). The Phase 2 live two-device check still requires the owner’s private login.
 
 ## Progress
 
@@ -15,7 +15,7 @@ Build a private job application tracker at your own pace. Pick a phase whose dep
 | [4](#phase-4)   | Application CRUD · first usable MVP               | Complete | Pending     |
 | [5](#phase-5)   | Interactive data table                            | Complete | Pending     |
 | [6](#phase-6)   | Custom columns and dropdowns                      | Complete | Pending     |
-| [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Pending     |
+| [7](#phase-7)   | Mobile experience · complete personal tracker     | Complete | Pending     |
 | [8](#phase-8)   | Dashboard and analytics                           | 5        | Pending     |
 | [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Pending     |
 | [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Pending     |
@@ -187,17 +187,19 @@ Suggested commit — `feat(columns): support dynamic fields and editable dropdow
 
 ### Mobile experience
 
-- [ ] Use a compact card list with touch-friendly filters and quick status updates.
-- [ ] Add a persistent Add application button that opens a bottom sheet. Show company, position, Applied and today's date initially.
-- [ ] Expand More details for all remaining fields, including custom ones. Keep Save accessible with the keyboard open.
-- [ ] Add a web app manifest and home-screen icons. Keep the initial release online-only.
+- [x] Use a compact card list with touch-friendly filters and quick status updates.
+- [x] Add a persistent Add application button that opens a bottom sheet. Show company, position, Applied and today's date initially.
+- [x] Expand More details for all remaining fields, including custom ones. Keep Save accessible with the keyboard open.
+- [x] Add a web app manifest and home-screen icons. Keep the initial release online-only.
 
 **Verify**
 
-- [ ] Log an application using two inputs, edit every field on mobile and verify the result on desktop after refresh.
-- [ ] Check for overflow at 375px and verify touch controls, keyboard behaviour and date selection.
+- [x] Log an application using two inputs, edit every field on mobile and verify the result on desktop after refresh.
+- [x] Check for overflow at 375px and verify touch controls, keyboard behaviour and date selection.
 
 **Checkpoint** — The tracker supports everyday desktop and mobile entry.
+
+Chrome touch emulation covered 320px and 375px, a reduced 430px viewport for keyboard space and a separate desktop profile reading the same test data. A physical phone keyboard remains unverified.
 
 Suggested commit — `feat(mobile): add quick entry and responsive application cards`
 

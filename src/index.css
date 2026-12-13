@@ -201,3 +201,44 @@ header :focus-visible {
 .field-control {
   @apply min-h-10 w-full min-w-0 rounded-md border bg-card px-2 text-base md:text-sm;
 }
+
+@media (width < 48rem) {
+  #content {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+  #content :is(button, input, select):not([type='checkbox']) {
+    min-height: 44px;
+  }
+  .entry-sheet {
+    top: auto;
+    bottom: var(--sheet-bottom, 0);
+    left: 0;
+    translate: none;
+    width: 100%;
+    max-height: calc(var(--sheet-height, 100dvh) - 12px);
+    padding: 1rem 1.25rem 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+    scroll-padding-bottom: 6rem;
+  }
+  .entry-sheet > div:first-child {
+    margin-bottom: 1rem;
+  }
+  .entry-sheet fieldset {
+    grid-template-columns: 1fr;
+  }
+  .entry-sheet fieldset label {
+    grid-column: auto;
+  }
+  .entry-actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    margin-top: 1rem;
+    padding: 0.75rem 0 max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .entry-actions button {
+    flex: 1;
+    min-height: 46px;
+  }
+}

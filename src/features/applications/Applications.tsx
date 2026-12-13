@@ -28,7 +28,11 @@ export function Applications({ client }: { client: TrackerClient }) {
       <PageHeader title="Applications">
         <div className="flex gap-2">
           <ColumnSettings client={client} data={data} />
-          <Button variant="primary" onClick={() => edit({})}>
+          <Button
+            className="max-md:fixed max-md:inset-x-4 max-md:bottom-[max(1rem,env(safe-area-inset-bottom))] max-md:z-20 max-md:min-h-12 max-md:shadow-lg"
+            variant="primary"
+            onClick={() => edit({})}
+          >
             <Plus aria-hidden />
             Add application
           </Button>
@@ -51,7 +55,11 @@ export function Applications({ client }: { client: TrackerClient }) {
           <EmptyState
             title="No applications yet"
             art={<ApplicationArt />}
-            action={<Button onClick={() => edit({})}>Log your first application</Button>}
+            action={
+              <Button className="max-md:hidden" onClick={() => edit({})}>
+                Log your first application
+              </Button>
+            }
           >
             Start with a company and position. You can fill in the rest later.
           </EmptyState>

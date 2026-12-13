@@ -11,6 +11,7 @@ function openWorkspace(client = fixture().client) {
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   localStorage.clear()
   document.documentElement.classList.remove('dark')
   delete document.documentElement.dataset.spacing
@@ -208,4 +209,23 @@ test('custom fields and option IDs survive rename, archive and refresh', async (
   click('Save')
   await waitFor(() => expect(api.db.applications[0]?.notes).toBe('Changed'))
   expect(api.db.status_history.map((h) => h.status_id)).toEqual(['s0'])
+})
+
+test('mobile quick entry only needs two inputs and card status writes through', async () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  const { client, api } = fixture()
+  openWorkspace(client)
+  await create()
+  await screen.findByText('Application added')
+  expect(screen.queryByRole('table')).toBeNull()
+  change('Status for Northstar', 's1')
+  await waitFor(() => expect(api.db.applications[0]?.status_id).toBe('s1'))
+  click('Add application')
+  expect(screen.queryByLabelText('Notes')).toBeNull()
+  click('More details')
+  screen.getByLabelText('Notes')
 })
