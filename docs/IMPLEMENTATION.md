@@ -2,25 +2,25 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phase 0 is complete locally. [Connect a hosted Supabase project](../README.md#connect-a-supabase-project) to finish the remaining setup.
+**Resume here** — Phases 0 and 1 are complete. [Phase 2](#phase-2) covers private sign-in and owner provisioning. [Phase 3](#phase-3) can also be started independently.
 
 ## Progress
 
-| Phase           | Milestone                                         | Requires | Status      |
-| --------------- | ------------------------------------------------- | -------- | ----------- |
-| [0](#phase-0)   | Project foundation                                | —        | In progress |
-| [1](#phase-1)   | Database architecture                             | 0        | Pending     |
-| [2](#phase-2)   | Authentication                                    | 1        | Pending     |
-| [3](#phase-3)   | Application layout and design system              | 0        | Pending     |
-| [4](#phase-4)   | Application CRUD · first usable MVP               | 2, 3     | Pending     |
-| [5](#phase-5)   | Interactive data table                            | 4        | Pending     |
-| [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Pending     |
-| [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Pending     |
-| [8](#phase-8)   | Dashboard and analytics                           | 5        | Pending     |
-| [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Pending     |
-| [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Pending     |
-| [11](#phase-11) | Data export and refinements                       | 7, 10    | Pending     |
-| [12](#phase-12) | Testing and production deployment                 | 11       | Pending     |
+| Phase           | Milestone                                         | Requires | Status   |
+| --------------- | ------------------------------------------------- | -------- | -------- |
+| [0](#phase-0)   | Project foundation                                | —        | Complete |
+| [1](#phase-1)   | Database architecture                             | 0        | Complete |
+| [2](#phase-2)   | Authentication                                    | 1        | Pending  |
+| [3](#phase-3)   | Application layout and design system              | 0        | Pending  |
+| [4](#phase-4)   | Application CRUD · first usable MVP               | 2, 3     | Pending  |
+| [5](#phase-5)   | Interactive data table                            | 4        | Pending  |
+| [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Pending  |
+| [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Pending  |
+| [8](#phase-8)   | Dashboard and analytics                           | 5        | Pending  |
+| [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Pending  |
+| [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Pending  |
+| [11](#phase-11) | Data export and refinements                       | 7, 10    | Pending  |
+| [12](#phase-12) | Testing and production deployment                 | 11       | Pending  |
 
 ### Working one phase at a time
 
@@ -42,15 +42,15 @@ Start a clean development environment and establish the connection to Supabase.
 - [x] Create the [project layout](../README.md#project-layout), README and roadmap.
 - [x] Install Supabase JS and initialize the project-local CLI and migrations directory.
 - [x] Add `.env.example` and ignore local environment files and CLI state.
-- [ ] Sign in to Supabase, create the free hosted project and link it to the CLI. **Waiting for owner login.**
-- [ ] Populate `.env.local` with the project URL and publishable key.
+- [x] Sign in to Supabase, create the hosted project and link it to the CLI.
+- [x] Populate `.env.local` with the project URL and publishable key.
 
 **Verify**
 
 - [x] Vite starts and the setup screen renders in Chrome without credentials.
 - [x] Lint, formatting, type checks, smoke tests and the production build pass.
 - [x] The SDK initializes with test values and Git ignores `.env.local`.
-- [ ] Confirm the intended project is linked and the app initializes with its real public settings.
+- [x] Confirm the intended project is linked and the app initializes with its real public settings.
 
 Suggested commit — `chore: scaffold application and configure development environment`
 
@@ -60,10 +60,10 @@ Suggested commit — `chore: scaffold application and configure development envi
 
 Use PostgreSQL migrations to support editable fields and accurate interview history from the first application.
 
-- [ ] Define four owner-scoped tables with UUID keys, foreign keys, constraints and indexes. Prevent references to another owner's records.
-- [ ] Enable row level security on all four tables and restrict reads and writes to the owner.
-- [ ] Record the initial status and every subsequent status change with a database trigger. Ignore unrelated edits. Preserve sequence when changes have the same timestamp.
-- [ ] Prepare default status provisioning and generate TypeScript types from the schema.
+- [x] Define four owner-scoped tables with UUID keys, foreign keys, constraints and indexes. Prevent references to another owner's records.
+- [x] Enable row level security on all four tables and restrict reads and writes to the owner.
+- [x] Record the initial status and every subsequent status change with a database trigger. Ignore unrelated edits. Preserve sequence when changes have the same timestamp.
+- [x] Prepare default status provisioning and generate TypeScript types from the schema.
 
 | Table                | Records                                                                                                                                                                    |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -76,9 +76,11 @@ Default statuses are Applied (blue), Screening (cyan), Assessment (amber), Inter
 
 **Verify**
 
-- [ ] Rebuild a disposable database using migrations. Compile generated types.
-- [ ] Save and reload an application. Change status twice, then edit notes. Expect exactly three history records.
-- [ ] Verify anonymous and cross-owner access fail for reads and writes.
+- [x] Rebuild a disposable database using migrations. Compile generated types.
+- [x] Save and reload an application. Change status twice, then edit notes. Expect exactly three history records.
+- [x] Verify anonymous and cross-owner access fail for reads and writes.
+
+Verified in disposable PostgreSQL 17 with simulated Supabase Auth roles. The hosted project is linked and the migration remains local. See [database development](../README.md#database-development) for verification and type generation.
 
 Suggested commit — `feat(database): add application schema, access policies and status history`
 

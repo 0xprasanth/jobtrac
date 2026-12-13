@@ -1,12 +1,15 @@
 # ARP-JT
 
-A private job application tracker for desktop and mobile. The [implementation roadmap](docs/IMPLEMENTATION.md) tracks each milestone, from initial setup to configurable Sankey diagrams and deployment.
+A private job application tracker for desktop and mobile. The goal is quick entry on a phone, an editable table on desktop and Sankey diagrams for exploring interview progress.
 
-The current scaffold renders a setup screen. It can start without a Supabase account. Saving applications is planned for Phase 4.
+**Current status** — Phases 0 and 1 are complete. The app shows a setup screen. The database schema, access policies and history triggers are ready to migrate. Sign-in comes in Phase 2 and application entry in Phase 4.
+
+- [Implementation roadmap](docs/IMPLEMENTATION.md) — milestones, dependencies and acceptance checks
+- [Database migrations](docs/DATABASE_MIGRATIONS.md) — local testing, hosted deployment, verification and recovery
 
 ## Run locally
 
-Use Node.js 24 and pnpm 12. From the project root, run the following commands.
+Use Node.js 24 and pnpm 12. Run these commands from the repository root. If you manage Node.js without NVM, skip the first line.
 
 ```sh
 nvm use
@@ -15,41 +18,70 @@ cp -n .env.example .env.local
 pnpm dev
 ```
 
-Open the local URL printed by Vite. The development server usually starts on [localhost port 5173](http://localhost:5173).
+Open the URL Vite prints, usually [localhost port 5173](http://localhost:5173). The setup screen and automated tests work without a Supabase account or Docker.
 
 ## Connect a Supabase project
 
-The repository includes the Supabase CLI and its local configuration. Run the CLI through pnpm. You only need Docker if you choose to run the local Supabase stack.
+The frontend and the migration CLI select their targets independently. Changing one leaves the other unchanged.
 
-1. Sign in with `pnpm exec supabase login` and verify your account with `pnpm exec supabase projects list`.
-2. Create a dedicated `arp-jt` project in a free organization in the [Supabase dashboard](https://supabase.com/dashboard). Keep the database password in a password manager.
-3. Link the CLI using `pnpm exec supabase link --project-ref <project-ref>`, replacing the placeholder with the project's reference ID.
-4. Copy the project URL and **publishable** key into `.env.local` using the names below. Vite exposes these values to browsers. Keep secret keys, service role keys, access tokens and database passwords out of all `VITE_` variables.
+| Setting                   | Controls                                                 |
+| ------------------------- | -------------------------------------------------------- |
+| `.env.local`              | Which Supabase project the browser connects to           |
+| `pnpm exec supabase link` | Which hosted project CLI commands target with `--remote` |
+
+### Configure the browser
+
+Copy the project URL and [publishable key](https://supabase.com/docs/guides/getting-started/api-keys) from the Supabase dashboard into `.env.local`. For local Supabase, use the URL and publishable key printed by `pnpm exec supabase start`.
 
 ```dotenv
 VITE_SUPABASE_URL=
 VITE_SUPABASE_PUBLISHABLE_KEY=
 ```
 
-5. Restart `pnpm dev`. The setup page should say “Supabase client initialized”. This only verifies SDK initialization. Confirm the linked project in `pnpm exec supabase projects list`. Phase 1 adds database access checks before the app stores personal data.
+Vite includes `VITE_` values in the browser bundle. Keep database passwords, access tokens, secret keys and service role keys out of these variables.
+
+Restart `pnpm dev`. “Supabase client initialized” confirms that the SDK loaded its settings. It does not verify connectivity or the database schema.
+
+### Link the hosted project
+
+Choose an existing project or create a dedicated `arp-jt` project in the [Supabase dashboard](https://supabase.com/dashboard). Run the following commands, replacing `YOUR_PROJECT_REF` with its reference ID.
+
+```sh
+pnpm exec supabase login
+pnpm exec supabase link --project-ref YOUR_PROJECT_REF
+pnpm exec supabase projects list
+```
+
+Confirm the linked reference matches the intended project. Linking leaves the hosted schema unchanged.
+
+## Database development
+
+Run the migration tests against a fresh in-memory PostgreSQL 17 database.
+
+```sh
+pnpm test tests/database.test.ts
+```
+
+Follow the [database migration guide](docs/DATABASE_MIGRATIONS.md) to apply SQL locally, regenerate TypeScript types or [preview a hosted migration](docs/DATABASE_MIGRATIONS.md#apply-to-hosted-supabase).
 
 ## Development checks
 
-| Command             | Purpose                                                  |
-| ------------------- | -------------------------------------------------------- |
-| `pnpm check`        | Run all checks below and build the application           |
-| `pnpm lint`         | Check ESLint rules                                       |
-| `pnpm format:check` | Verify Prettier formatting                               |
-| `pnpm test`         | Run Vitest once                                          |
-| `pnpm typecheck`    | Check strict TypeScript types                            |
-| `pnpm build`        | Type-check and generate the production bundle in `dist/` |
-| `pnpm preview`      | Preview an existing production build                     |
-| `pnpm format`       | Apply Prettier formatting                                |
+| Command             | Purpose                                                   |
+| ------------------- | --------------------------------------------------------- |
+| `pnpm check`        | Run lint, formatting checks, tests and a production build |
+| `pnpm lint`         | Check ESLint rules                                        |
+| `pnpm format:check` | Verify Prettier formatting                                |
+| `pnpm format`       | Apply Prettier formatting                                 |
+| `pnpm test`         | Run Vitest once                                           |
+| `pnpm typecheck`    | Check strict TypeScript types                             |
+| `pnpm build`        | Type-check and build the app in `dist/`                   |
+| `pnpm preview`      | Preview an existing production build                      |
 
 ## Project layout
 
 - `src/features/` groups authentication, applications, columns, analytics and settings.
 - `src/components/` holds shared layout and shadcn/ui components.
-- `src/lib/` holds the Supabase client and utility functions. Import from `@/` for paths under `src/`.
-- `supabase/migrations/` holds versioned database changes from Phase 1 onward.
-- `docs/IMPLEMENTATION.md` records progress and acceptance checks for each phase.
+- `src/lib/` holds the typed Supabase client and utilities. Use `@/` for paths under `src/`.
+- [`src/types/database.ts`](src/types/database.ts) contains generated types for the public schema.
+- [`supabase/migrations/`](supabase/migrations/) holds versioned SQL changes.
+- [`tests/database.test.ts`](tests/database.test.ts) checks the schema, ownership rules and interview history.

@@ -1,0 +1,225 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { PGlite } from '@electric-sql/pglite'
+import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
+
+const alice = '00000000-0000-4000-8000-000000000001'
+const bob = '00000000-0000-4000-8000-000000000002'
+const db = new PGlite()
+
+async function login(id: string) {
+  await db.exec('set role authenticated')
+  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [id])
+}
+
+beforeAll(async () => {
+  await db.exec(readFileSync('tests/auth.sql', 'utf8'))
+  const dir = 'supabase/migrations'
+  for (const name of readdirSync(dir)
+    .filter((name) => name.endsWith('.sql'))
+    .sort()) {
+    await db.exec(readFileSync(`${dir}/${name}`, 'utf8'))
+  }
+}, 15000)
+
+beforeEach(async () => {
+  await db.exec('reset role; truncate auth.users cascade')
+  await db.query('insert into auth.users (id) values ($1), ($2)', [alice, bob])
+  for (const user of [alice, bob]) {
+    await login(user)
+    await db.exec('select public.ensure_default_statuses()')
+  }
+  await login(alice)
+})
+
+afterAll(() => db.close())
+
+test('seeds all eight statuses once and preserves renamed labels', async () => {
+  await db.exec(`
+    update dropdown_options set label = 'Sent' where status_key = 'applied';
+    select ensure_default_statuses();
+  `)
+  const { rows } = await db.query<{ label: string }>(
+    'select label from dropdown_options order by display_order',
+  )
+  expect(rows.map((row) => row.label)).toEqual([
+    'Sent',
+    'Screening',
+    'Assessment',
+    'Interview',
+    'Offer',
+    'Rejected',
+    'Ghosted',
+    'Withdrawn',
+  ])
+})
+
+test('records the initial status and real transitions in order, even at the same timestamp', async () => {
+  await db.exec(`
+    begin;
+    insert into applications (company, position, status_id)
+      select 'Test Co', 'Engineer', id from dropdown_options where status_key = 'applied';
+    update applications set status_id = (select id from dropdown_options where status_key = 'interview');
+    update applications set status_id = (select id from dropdown_options where status_key = 'applied');
+    update applications set notes = 'Reopened', status_id = status_id;
+    commit;
+  `)
+  const { rows } = await db.query(`
+    select sequence, status_key from status_history h
+    join dropdown_options o on h.status_id = o.id order by sequence
+  `)
+  expect(rows).toEqual([
+    { sequence: 1, status_key: 'applied' },
+    { sequence: 2, status_key: 'interview' },
+    { sequence: 3, status_key: 'applied' },
+  ])
+  expect((await db.query('select notes from applications')).rows).toEqual([{ notes: 'Reopened' }])
+  for (const sql of [
+    'delete from status_history',
+    'update status_history set sequence = 8',
+    'insert into status_history default values',
+  ]) {
+    await expect(db.exec(sql)).rejects.toMatchObject({ code: '42501' })
+  }
+})
+
+const tables = ['applications', 'column_definitions', 'dropdown_options', 'status_history']
+
+test('denies anonymous reads, writes and provisioning even with default API grants', async () => {
+  await db.exec("set role anon; set request.jwt.claim.sub = ''")
+  for (const table of tables) {
+    await expect(db.exec(`select * from ${table}`)).rejects.toMatchObject({ code: '42501' })
+    await expect(db.exec(`insert into ${table} default values`)).rejects.toMatchObject({
+      code: '42501',
+    })
+  }
+  await expect(db.exec('select ensure_default_statuses()')).rejects.toMatchObject({ code: '42501' })
+})
+
+async function createApplication() {
+  const {
+    rows: [application],
+  } = await db.query<{ id: string; status_id: string }>(`
+    insert into applications (company, position, status_id)
+    select 'Example', 'Engineer', id from dropdown_options where status_key = 'applied'
+    returning id, status_id
+  `)
+  if (!application) throw new Error('Missing application')
+  return application
+}
+
+test('isolates owner records and rejects forged owners', async () => {
+  const application = await createApplication()
+  await db.exec("insert into column_definitions (name, field_type) values ('Source','text')")
+  await login(bob)
+  for (const table of tables) {
+    expect((await db.query(`select * from ${table} where user_id = $1`, [alice])).rows).toEqual([])
+  }
+  for (const sql of [
+    "update applications set company = 'Changed'",
+    "update column_definitions set name = 'Changed'",
+    "update dropdown_options set label = 'Changed'",
+    'delete from applications',
+  ]) {
+    const result = await db.query(`${sql} where user_id = $1 returning id`, [alice])
+    expect(result.rows).toEqual([])
+  }
+  await expect(
+    db.query(
+      "insert into column_definitions (user_id, name, field_type) values ($1, 'Test', 'text')",
+      [alice],
+    ),
+  ).rejects.toMatchObject({ code: '42501' })
+  await expect(
+    db.query(
+      "insert into dropdown_options (user_id, kind, label) values ($1, 'resume', 'cv.pdf')",
+      [alice],
+    ),
+  ).rejects.toMatchObject({ code: '42501' })
+  const ownApplication = await createApplication()
+  await expect(db.query('update applications set user_id = $1', [alice])).rejects.toMatchObject({
+    code: '42501',
+  })
+  await expect(
+    db.query(
+      "insert into applications (user_id, company, position, status_id) values ($1, 'Test', 'Role', $2)",
+      [alice, ownApplication.status_id],
+    ),
+  ).rejects.toMatchObject({ code: '23503' })
+  await login(alice)
+  expect((await db.query('select id from applications')).rows).toEqual([{ id: application.id }])
+  await db.exec('delete from applications')
+  expect((await db.query('select * from status_history')).rows).toEqual([])
+  await login(bob)
+  expect((await db.query('select application_id, sequence from status_history')).rows).toEqual([
+    { application_id: ownApplication.id, sequence: 1 },
+  ])
+})
+
+async function insertId(sql: string, params: string[] = []) {
+  const {
+    rows: [row],
+  } = await db.query<{ id: string }>(sql + ' returning id', params)
+  if (!row) throw new Error('Expected an inserted row')
+  return row.id
+}
+
+test('rejects cross-owner references and mismatched dropdown kinds', async () => {
+  const { status_id } = await createApplication()
+  const resume = await insertId(
+    "insert into dropdown_options (kind, label) values ('resume','cv.pdf')",
+  )
+  const column = await insertId(
+    "insert into column_definitions (name, field_type) values ('Source','dropdown')",
+  )
+  await db.query('update applications set resume_id = $1', [resume])
+  await expect(db.query('update applications set status_id = $1', [resume])).rejects.toMatchObject({
+    code: '23503',
+  })
+  await expect(
+    db.query('update applications set resume_id = $1', [status_id]),
+  ).rejects.toMatchObject({ code: '23503' })
+  await login(bob)
+  await createApplication()
+  await expect(
+    db.query('update applications set status_id = $1', [status_id]),
+  ).rejects.toMatchObject({ code: '23503' })
+  await expect(db.query('update applications set resume_id = $1', [resume])).rejects.toMatchObject({
+    code: '23503',
+  })
+  await expect(
+    db.query('update applications set custom_fields = $1', [{ [column]: null }]),
+  ).rejects.toMatchObject({ code: '23503' })
+  await expect(
+    db.query(
+      "insert into dropdown_options (kind, column_id, label) values ('custom',$1,'Referral')",
+      [column],
+    ),
+  ).rejects.toMatchObject({ code: '23503' })
+})
+
+test('validates custom field types and keeps archived option references intact', async () => {
+  const { status_id } = await createApplication()
+  const source = await insertId(
+    "insert into column_definitions (name, field_type) values ('Source','dropdown')",
+  )
+  const date = await insertId(
+    "insert into column_definitions (name, field_type) values ('Follow up','date')",
+  )
+  const referral = await insertId(
+    "insert into dropdown_options (kind, column_id, label) values ('custom',$1,'Referral')",
+    [source],
+  )
+  const values = { [source]: referral, [date]: '2028-02-29' }
+  await db.query('update applications set custom_fields = $1', [values])
+  await db.query('update dropdown_options set is_archived = true where id = $1', [referral])
+  await db.exec("update applications set notes = 'Still valid'")
+  await expect(
+    db.query('update applications set custom_fields = $1', [{ [date]: '2027-02-29' }]),
+  ).rejects.toMatchObject({ code: '23514' })
+  await expect(
+    db.query('update applications set custom_fields = $1', [{ [source]: status_id }]),
+  ).rejects.toMatchObject({ code: '23503' })
+  expect((await db.query('select custom_fields from applications')).rows).toEqual([
+    { custom_fields: values },
+  ])
+})
