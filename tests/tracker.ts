@@ -27,12 +27,15 @@ export function fixture() {
       const rows = db[table]
       if (!rows) throw Error('Unexpected table')
       const method = init?.method ?? 'GET'
-      if (method === 'GET')
-        return Response.json(
+      if (method === 'GET') {
+        const offset = Number(url.searchParams.get('offset'))
+        const limit = Number(url.searchParams.get('limit') ?? rows.length)
+        const ordered =
           table === 'column_definitions' || table === 'dropdown_options'
             ? [...db[table]].sort((a, b) => a.display_order - b.display_order)
-            : rows,
-        )
+            : rows
+        return Response.json(ordered.slice(offset, offset + limit))
+      }
       if (api.fail) return Response.json({ message: 'Failed' }, { status: 400 })
       const id = url.searchParams.get('id')?.slice(3)
       const index = rows.findIndex((r) => r.id === id)

@@ -31,7 +31,7 @@ function read(key: string): Preferences {
 }
 
 export function useWorkspacePreferences(userId: string) {
-  const key = 'arp-jt.preferences.' + userId
+  const key = 'JOBTRAC.preferences.' + userId
   const [preferences, setPreferences] = useState(() => read(key))
   useEffect(() => {
     try {

@@ -1,0 +1,178 @@
+import { test, expect, type Page } from '@playwright/test'
+import { fixture } from '../tests/tracker'
+
+const account = {
+  id: 'owner',
+  email: 'owner@example.test',
+  app_metadata: {},
+  user_metadata: {},
+}
+
+async function mockTracker(page: Page) {
+  const { api } = fixture()
+  await page.route('**/*', async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.hostname === '127.0.0.1') return route.continue()
+    if (url.origin !== 'https://jobtrac.invalid') return route.abort()
+    switch (url.pathname) {
+      case '/auth/v1/token':
+        if (request.postDataJSON().password !== 'test-password') {
+          return route.fulfill({
+            status: 400,
+            headers: {
+              'X-Supabase-Api-Version': '2024-01-01',
+              'Access-Control-Expose-Headers': 'X-Supabase-Api-Version',
+            },
+            json: { code: 'invalid_credentials', message: 'Invalid credentials' },
+          })
+        }
+        return route.fulfill({
+          json: {
+            access_token: 'test-access',
+            refresh_token: 'test-refresh',
+            token_type: 'bearer',
+            expires_in: 3600,
+            user: account,
+          },
+        })
+      case '/auth/v1/user':
+        return route.fulfill({ json: account })
+      case '/auth/v1/logout':
+      case '/rest/v1/rpc/ensure_default_statuses':
+        return route.fulfill({ status: 204 })
+    }
+    if (!url.pathname.startsWith('/rest/v1/')) return route.abort()
+    const response = await api.request(url, { method: request.method(), body: request.postData() })
+    return route.fulfill({ status: response.status, json: await response.json() })
+  })
+  return api.db
+}
+
+async function signIn(page: Page, password = 'test-password') {
+  await page.getByLabel('Email', { exact: true }).fill(account.email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
+
+test('private login, empty workspace, session restore and local sign-out', async ({ page }) => {
+  await mockTracker(page)
+  await page.goto('/#applications')
+  await expect(page).toHaveTitle(/JOBTRAC/)
+  await signIn(page, 'wrong-password')
+  await expect(page.getByRole('alert')).toContainText('Incorrect email or password')
+  await expect(page.getByRole('table')).toHaveCount(0)
+  await signIn(page)
+  await expect(page.getByText('No applications yet')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: /Account menu/ }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+})
+
+test('desktop row creation, direct status change, full edit, export and confirmed deletion', async ({
+  page,
+}) => {
+  const db = await mockTracker(page)
+  await page.goto('/')
+  await signIn(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Add row').click()
+  await page.getByRole('textbox', { name: 'Company' }).fill('Fern')
+  const position = page.getByRole('textbox', { name: 'Position' })
+  await position.fill('Designer')
+  await position.press('Enter')
+  await expect(page.getByText('Application added')).toBeVisible()
+  await page.getByLabel('Interview status for Fern').selectOption('s1')
+  await expect.poll(() => db.status_history.map((h) => h.status_id)).toEqual(['s0', 's1'])
+  await page.reload()
+  await expect(page.getByLabel('Interview status for Fern')).toHaveValue('s1')
+  await button('Edit Fern').click()
+  await page.getByRole('dialog').getByLabel('Position').fill('Lead designer')
+  await button('Save').click()
+  await expect(page.getByText('Lead designer')).toBeVisible()
+  await button('Export').click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: /All applications CSV/ }).click()
+  expect((await download).suggestedFilename()).toMatch(/^JOBTRAC-applications-.*\.csv$/)
+  await button('Delete Fern').click()
+  await button('Delete').click()
+  await expect(page.getByText('No applications yet')).toBeVisible()
+  expect(db.applications).toHaveLength(0)
+})
+
+test('reads beyond the first 500 rows and downloads the Sankey chunk only on Analytics', async ({
+  page,
+}) => {
+  const db = await mockTracker(page)
+  for (let i = 0; i < 501; i++) {
+    const id = String(i)
+    db.applications.push({
+      id,
+      user_id: account.id,
+      company: 'Studio ' + i,
+      position: 'Writer',
+      date_applied: '2026-01-01',
+      status_id: 's0',
+      resume_id: null,
+      custom_fields: {},
+      salary: null,
+      notes: null,
+      website: null,
+      created_at: '',
+      updated_at: '1',
+    })
+    db.status_history.push({
+      id,
+      application_id: id,
+      user_id: account.id,
+      sequence: 1,
+      status_id: 's0',
+      changed_at: '',
+    })
+  }
+  const charts: string[] = []
+  page.on('request', (request) => {
+    if (/\/SankeyPanel-.*\.js$/.test(request.url())) charts.push(request.url())
+  })
+  await page.goto('/')
+  await signIn(page)
+  await expect(page.getByText('501 of 501')).toBeVisible({ timeout: 15000 })
+  await page.getByRole('searchbox').fill('Studio 500')
+  await expect(page.getByText('1 of 501', { exact: true })).toBeVisible()
+  expect(charts).toHaveLength(0)
+  await page.getByRole('link', { name: 'Analytics' }).click()
+  await expect(page.getByRole('heading', { name: 'Application flow' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Applications 501/ })).toBeVisible()
+  expect(charts).toHaveLength(1)
+})
+
+test.describe('phone', () => {
+  test.use({
+    viewport: { width: 375, height: 812 },
+    hasTouch: true,
+    isMobile: true,
+    timezoneId: 'Asia/Kolkata',
+  })
+  test('logs a two-field entry with local defaults and changes status on the card', async ({
+    page,
+  }) => {
+    const db = await mockTracker(page)
+    await page.clock.setFixedTime(new Date('2026-12-31T19:00:00Z'))
+    await page.goto('/')
+    await signIn(page)
+    await page.getByRole('button', { name: 'Add application' }).tap()
+    await page.getByLabel('Company').fill('Northstar')
+    await page.getByLabel('Position').fill('Editor')
+    await expect(page.getByLabel('Notes')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Save', exact: true }).tap()
+    const status = page.getByLabel('Status for Northstar')
+    await expect(status).toHaveValue('s0')
+    await expect(page.getByText('01/01/2027')).toBeVisible()
+    await status.selectOption('s2')
+    await expect.poll(() => db.applications[0]?.status_id).toBe('s2')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+})

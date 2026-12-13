@@ -349,7 +349,7 @@ test('new rows use visible fields, restore hidden position and respect filters',
     is_archived: false,
   })
   localStorage.setItem(
-    'arp-jt.preferences.owner',
+    'JOBTRAC.preferences.owner',
     JSON.stringify({
       currency: 'INR',
       columnSizing: {},

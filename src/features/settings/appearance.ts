@@ -3,7 +3,7 @@ export type Appearance = { theme: 'Light' | 'Dark'; spacing: 'Comfortable' | 'Co
 export function readAppearance(): Appearance {
   const defaults: Appearance = { theme: 'Light', spacing: 'Comfortable' }
   try {
-    const stored = JSON.parse(localStorage.getItem('arp-jt.appearance') ?? '{}')
+    const stored = JSON.parse(localStorage.getItem('JOBTRAC.appearance') ?? '{}')
     return {
       theme: stored.theme === 'Dark' ? 'Dark' : defaults.theme,
       spacing: stored.spacing === 'Compact' ? 'Compact' : defaults.spacing,
@@ -21,7 +21,7 @@ export function applyAppearance(appearance: Appearance) {
 export function saveAppearance(appearance: Appearance) {
   applyAppearance(appearance)
   try {
-    localStorage.setItem('arp-jt.appearance', JSON.stringify(appearance))
+    localStorage.setItem('JOBTRAC.appearance', JSON.stringify(appearance))
   } catch {
     // A browser with storage disabled can still change the current view.
   }

@@ -177,3 +177,24 @@ test('progression uses sequence, source counts and exact endpoints for skipped, 
   expect(filtered.current[0]?.rows).toEqual([records[4]])
   expect(progression(records, renamed, []).missing).toEqual(records)
 })
+
+test('exact salary boundaries start the next Sankey band without merging empty values', () => {
+  const records = [null, 0, 9999.99, 10000, 50000].map((salary, i) => ({ ...rows[i]!, salary }))
+  const { nodes, links } = aggregate(records, catalog, [
+    { field: 'salary' },
+    { field: 'status_id' },
+  ])
+  const bands = nodes.filter((n) => n.layer === 0)
+  expect(bands.map((n) => [n.label, n.count])).toEqual([
+    ['Unspecified', 1],
+    ['0 – <10,000', 2],
+    ['10,000 – <20,000', 1],
+    ['50,000 – <60,000', 1],
+  ])
+  for (const band of bands)
+    expect(
+      links
+        .filter((link) => link.source === band.id)
+        .reduce((total, link) => total + link.value, 0),
+    ).toBe(band.count)
+})

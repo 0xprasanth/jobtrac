@@ -1,4 +1,7 @@
 pnpm-lock.yaml
 dist/
 coverage/
+.playwright-dist/
+playwright-report/
+test-results/
 supabase/

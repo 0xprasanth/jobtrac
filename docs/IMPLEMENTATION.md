@@ -1,8 +1,8 @@
-# ARP-JT implementation roadmap
+# JOBTRAC implementation roadmap
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0–11 are implemented. Continue with [Phase 12](#phase-12). The Phase 2 live two-device check still requires the owner’s private login.
+**Resume here** — [Phase 12](#phase-12) is ready for publishing approval. Follow the [release guide](RELEASE.md) to deploy and complete the live two-device check with the owner’s private login.
 
 ## Progress
 
@@ -20,7 +20,7 @@ Build a private job application tracker at your own pace. Pick a phase whose dep
 | [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Complete    |
 | [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Complete    |
 | [11](#phase-11) | Data export and refinements                       | 7, 10    | Complete    |
-| [12](#phase-12) | Testing and production deployment                 | 11       | Pending     |
+| [12](#phase-12) | Testing and production deployment                 | 11       | Paused      |
 
 ### Working one phase at a time
 
@@ -283,18 +283,23 @@ Suggested commit — `feat(settings): add data exports and personal preferences`
 
 ### Testing and production deployment
 
-- [ ] Extend Vitest coverage for dates, salary validation, custom fields, status changes and Sankey aggregation. Verify database isolation with anonymous and second-user tests.
-- [ ] Add Playwright coverage for login, desktop CRUD and phone quick entry. Test empty and large datasets.
-- [ ] Run `pnpm check`, browser tests and a production preview. Check bundle sizes and verify chart code loads only on Analytics.
-- [ ] Prepare GitHub and Vercel Hobby configuration for Vite, using `pnpm build` and `dist/`. Check current free-tier limits.
+- [x] Extend Vitest coverage for dates, salary validation, custom fields, status changes and Sankey aggregation. Verify database isolation with anonymous and second-user tests.
+- [x] Add Playwright coverage for login, desktop CRUD and phone quick entry. Test empty and large datasets.
+- [x] Run `pnpm check`, browser tests and a production preview. Check bundle sizes and verify chart code loads only on Analytics.
+- [x] Prepare GitHub and Vercel Hobby configuration for Vite, using `pnpm build` and `dist/`. Check current free-tier limits.
 - [ ] Obtain explicit authorization before publishing the repository or deploying.
-- [ ] Set production public environment variables and authentication URLs. Apply reviewed migrations, verify policies and deploy.
-- [ ] Document development, production setup, deployment and backup procedures. Prepare the v1.0.0 release.
+- [x] Verify the hosted migration and policies. The linked project matches version `20261213151000`. A dry run found no pending SQL. All four tables have row security, owner checks and no anonymous table privileges. Public signup is disabled.
+- [ ] Set production public environment variables and authentication URLs and deploy.
+- [x] Document development, production setup, deployment and backup procedures. Prepare the v1.0.0 release.
 
 **Verify**
 
-- [ ] Confirm automated tests and production builds pass. Check browser assets for private credentials.
+- [x] Confirm automated tests and production builds pass. Check browser assets for private credentials.
 - [ ] Verify private sign-in, logout and persistence across desktop and phone in production. Review Vercel and Supabase logs for startup or authentication errors and confirm free-tier usage.
+
+Local verification passed 39 Vitest tests and four Chromium tests using simulated Supabase responses. The 501-record workflow crossed the 500-row page boundary. The production preview showed the sign-in page at 320 and 1360 pixels. The asset scan found no matching private credentials. Gzip sizes were about 140 kB for the entry script, 113 kB for the signed-in workspace, 9 kB for CSS and 6 kB for the Sankey chunk fetched on Analytics.
+
+**Pending** — GitHub publication and Vercel deployment require explicit owner approval. Live sign-in, device persistence, logs and actual usage remain unverified.
 
 Suggested commit — `chore(release): prepare job application tracker v1.0.0`
 

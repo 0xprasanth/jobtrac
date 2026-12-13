@@ -1,8 +1,10 @@
-# ARP-JT
+# JOBTRAC
 
 A private job application tracker for desktop and mobile. The goal is quick entry on a phone, an editable table on desktop and Sankey diagrams for exploring interview progress.
 
-**Current status** — Phases 0–11 are implemented. Phase 12 covers final testing and deployment.
+**Current status** — The JOBTRAC v1.0.0 release candidate has passed local checks. Publishing, deployment and production verification are pending.
+
+- [Release guide](docs/RELEASE.md) — browser tests, GitHub checks, Vercel Hobby setup, production verification and recovery
 
 - [Implementation roadmap](docs/IMPLEMENTATION.md) — milestones, dependencies and acceptance checks
 - [Database migrations](docs/DATABASE_MIGRATIONS.md) — local testing, hosted deployment, verification and recovery
@@ -69,7 +71,7 @@ Restart `pnpm dev`. A configured browser shows the sign-in form or restores a sa
 
 ### Link the hosted project
 
-Choose an existing project or create a dedicated `arp-jt` project in the [Supabase dashboard](https://supabase.com/dashboard). Run the following commands, replacing `YOUR_PROJECT_REF` with its reference ID.
+Choose an existing project or create a dedicated `jobtrac` project in the [Supabase dashboard](https://supabase.com/dashboard). Run the following commands, replacing `YOUR_PROJECT_REF` with its reference ID.
 
 ```sh
 pnpm exec supabase login
@@ -81,7 +83,7 @@ Confirm the linked reference matches the intended project. Linking leaves the ho
 
 ## Private sign-in
 
-For a fresh project, complete this setup once. The linked ARP-JT project already has an owner.
+For a fresh project, complete this setup once. Skip account creation if you already have an owner.
 
 1. Enable email authentication, disable [Allow new users to sign up](https://supabase.com/docs/guides/auth/general-configuration) and keep anonymous sign-ins disabled. The local stack uses these settings in `supabase/config.jsonc`. Hosted Auth settings are separate.
 2. Apply the [tracker migration](docs/DATABASE_MIGRATIONS.md) to the same project the browser uses.
@@ -106,16 +108,18 @@ Follow the [database migration guide](docs/DATABASE_MIGRATIONS.md) to apply SQL 
 
 ## Development checks
 
-| Command             | Purpose                                                   |
-| ------------------- | --------------------------------------------------------- |
-| `pnpm check`        | Run lint, formatting checks, tests and a production build |
-| `pnpm lint`         | Check ESLint rules                                        |
-| `pnpm format:check` | Verify Prettier formatting                                |
-| `pnpm format`       | Apply Prettier formatting                                 |
-| `pnpm test`         | Run Vitest once                                           |
-| `pnpm typecheck`    | Check strict TypeScript types                             |
-| `pnpm build`        | Type-check and build the app in `dist/`                   |
-| `pnpm preview`      | Preview an existing production build                      |
+| Command             | Purpose                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm check`        | Run lint, formatting checks, tests and a production build                                                                      |
+| `pnpm test:e2e`     | Run isolated Playwright tests after installing Chromium as described in the [release guide](docs/RELEASE.md#verify-a-checkout) |
+| `pnpm check:dist`   | Report bundle sizes and scan production files for known credential patterns                                                    |
+| `pnpm lint`         | Check ESLint rules                                                                                                             |
+| `pnpm format:check` | Verify Prettier formatting                                                                                                     |
+| `pnpm format`       | Apply Prettier formatting                                                                                                      |
+| `pnpm test`         | Run Vitest once                                                                                                                |
+| `pnpm typecheck`    | Check strict TypeScript types                                                                                                  |
+| `pnpm build`        | Type-check and build the app in `dist/`                                                                                        |
+| `pnpm preview`      | Preview an existing production build                                                                                           |
 
 ## Project layout
 
@@ -126,4 +130,5 @@ Follow the [database migration guide](docs/DATABASE_MIGRATIONS.md) to apply SQL 
 - [`supabase/migrations/`](supabase/migrations/) holds versioned SQL changes.
 - [`tests/database.test.ts`](tests/database.test.ts) checks the schema, ownership rules and interview history.
 - [Workspace tests](tests/workspace.test.tsx) exercise data entry, filters, field management, mobile cards and analytics using a simulated API. [Flow tests](tests/flows.test.ts) check Sankey grouping and totals.
+- [Browser tests](e2e/jobtrac.spec.ts) cover authentication, desktop and phone workflows, large datasets and chart loading.
 - [`tests/auth.test.tsx`](tests/auth.test.tsx) checks login, session restoration, error recovery and sign-out.

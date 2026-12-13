@@ -1,6 +1,6 @@
 {
-  "name": "ARP-JT Job Application Tracker",
-  "short_name": "ARP-JT",
+  "name": "JOBTRAC Job Application Tracker",
+  "short_name": "JOBTRAC",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#103b35",

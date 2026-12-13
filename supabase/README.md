@@ -1,6 +1,6 @@
 # Supabase
 
-See the [ARP-JT database migration guide](../docs/DATABASE_MIGRATIONS.md) for local tests, schema changes, generated types and hosted deployment.
+See the [JOBTRAC database migration guide](../docs/DATABASE_MIGRATIONS.md) for local tests, schema changes, generated types and hosted deployment.
 
 This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
 

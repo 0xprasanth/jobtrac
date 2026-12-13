@@ -69,7 +69,7 @@ export function download(name: string, format: 'csv' | 'json', content: string) 
   const url = URL.createObjectURL(new Blob([content], { type }))
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = 'arp-jt-' + name + '-' + localDate() + '.' + format
+  anchor.download = 'JOBTRAC-' + name + '-' + localDate() + '.' + format
   document.body.append(anchor)
   try {
     anchor.click()

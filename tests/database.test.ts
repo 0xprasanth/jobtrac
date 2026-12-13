@@ -223,3 +223,31 @@ test('validates custom field types and keeps archived option references intact',
     { custom_fields: values },
   ])
 })
+
+test('a rejected status change adds no event and a second owner cannot mutate the history', async () => {
+  const original = await createApplication()
+  await login(bob)
+  const other = await createApplication()
+  await login(alice)
+  await expect(
+    db.query('update applications set status_id = $1 where id = $2', [
+      other.status_id,
+      original.id,
+    ]),
+  ).rejects.toMatchObject({ code: '23503' })
+  await db.exec(
+    "update applications set status_id = (select id from dropdown_options where status_key='offer')",
+  )
+  await login(bob)
+  await expect(
+    db.query('delete from status_history where application_id = $1', [original.id]),
+  ).rejects.toMatchObject({ code: '42501' })
+  await login(alice)
+  const history = await db.query(
+    'select h.sequence, o.status_key from status_history h join dropdown_options o on o.id=h.status_id order by h.sequence',
+  )
+  expect(history.rows).toEqual([
+    { sequence: 1, status_key: 'applied' },
+    { sequence: 2, status_key: 'offer' },
+  ])
+})

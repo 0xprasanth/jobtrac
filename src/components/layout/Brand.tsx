@@ -13,7 +13,7 @@ export function Brand() {
         <path d="M1 16H33" stroke="#f9ce83" />
         <path d="M1 24C19 24 15 29 33 29" stroke="#bfb9f3" />
       </svg>
-      ARP-JT
+      JOBTRAC
     </span>
   )
 }
