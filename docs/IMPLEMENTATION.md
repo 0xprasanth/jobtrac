@@ -2,7 +2,7 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0–5 are implemented. Continue with [Phase 6](#phase-6). The Phase 2 live two-device check still requires the owner’s private login.
+**Resume here** — Phases 0–6 are implemented. Continue with [Phase 7](#phase-7). The Phase 2 live two-device check still requires the owner’s private login.
 
 ## Progress
 
@@ -14,7 +14,7 @@ Build a private job application tracker at your own pace. Pick a phase whose dep
 | [3](#phase-3)   | Application layout and design system              | 0        | Complete    |
 | [4](#phase-4)   | Application CRUD · first usable MVP               | Complete | Pending     |
 | [5](#phase-5)   | Interactive data table                            | Complete | Pending     |
-| [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Pending     |
+| [6](#phase-6)   | Custom columns and dropdowns                      | Complete | Pending     |
 | [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Pending     |
 | [8](#phase-8)   | Dashboard and analytics                           | 5        | Pending     |
 | [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Pending     |
@@ -169,15 +169,17 @@ Suggested commit — `feat(table): add inline editing, filtering and column cont
 
 ### Custom columns and dropdowns
 
-- [ ] Build Add column and column settings for text, number, dropdown, date, checkbox and URL fields.
-- [ ] Support renaming, reordering, hiding and archiving custom columns. Save settings per owner.
-- [ ] Manage options for interview status, resume filenames and custom dropdowns. Allow adding, renaming, recolouring, ordering and archiving options.
-- [ ] Render custom values in the table and application forms. Store values by stable IDs and preserve references to archived options.
+- [x] Build Add column and column settings for text, number, dropdown, date, checkbox and URL fields.
+- [x] Support renaming, reordering, hiding and archiving custom columns. Save settings per owner.
+- [x] Manage options for interview status, resume filenames and custom dropdowns. Allow adding, renaming, recolouring, ordering and archiving options.
+- [x] Render custom values in the table and application forms. Store values by stable IDs and preserve references to archived options.
 
 **Verify**
 
-- [ ] Create one field of each type without a schema change. Verify values and preferences on both devices.
-- [ ] Rename a column and a status, then archive a used option. Existing data and history must remain readable.
+- [x] Create one field of each type without a schema change. Verify values and preferences on both devices.
+- [x] Rename a column and a status, then archive a used option. Existing data and history must remain readable.
+
+Tested all six field types, saved visibility, renamed labels and archived references with simulated Supabase data. The existing migration handles typed custom values.
 
 Suggested commit — `feat(columns): support dynamic fields and editable dropdown options`
 

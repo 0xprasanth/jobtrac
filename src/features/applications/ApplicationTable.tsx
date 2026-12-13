@@ -12,7 +12,15 @@ import { Button, Input } from '@/components/ui/controls'
 import { Dropdown, MenuChoice } from '@/components/ui/overlays'
 import { DateInput } from './Fields'
 import { InlineCell } from './InlineCell'
-import { displayValue, fields, labels, type Field, type Application } from './model'
+import {
+  displayValue,
+  activeFields,
+  fieldName,
+  sortValue,
+  fields,
+  type Field,
+  type Application,
+} from './model'
 import { type TrackerData, useSave } from './data'
 import type { Editor } from './ApplicationEditor'
 
@@ -47,7 +55,7 @@ export function ApplicationTable({
           (!from || from <= row.date_applied) &&
           (!to || to >= row.date_applied) &&
           (!search.trim() ||
-            fields.some((key) =>
+            activeFields(data).some((key) =>
               displayValue(row, key, data).toLowerCase().includes(search.trim().toLowerCase()),
             )),
       ),
@@ -55,11 +63,10 @@ export function ApplicationTable({
   )
   const columns = useMemo<ColumnDef<Application>[]>(
     () =>
-      fields.map((key) => ({
+      activeFields(data, true).map((key) => ({
         id: key,
-        header: labels[key],
-        accessorFn: (row) =>
-          key === 'date_applied' || key === 'salary' ? row[key] : displayValue(row, key, data),
+        header: fieldName(key, data),
+        accessorFn: (row) => sortValue(row, key, data),
         size: key === 'salary' ? 112 : key === 'notes' ? 220 : 174,
         minSize: 104,
         enableHiding: key !== 'company',
@@ -108,17 +115,20 @@ export function ApplicationTable({
             </Button>
           }
         >
-          {table.getAllLeafColumns().map((c) => (
-            <MenuChoice
-              key={c.id}
-              checked={c.getIsVisible()}
-              disabled={!c.getCanHide()}
-              onSelect={(e) => e.preventDefault()}
-              onCheckedChange={() => c.toggleVisibility()}
-            >
-              {c.columnDef.header as string}
-            </MenuChoice>
-          ))}
+          {table
+            .getAllLeafColumns()
+            .filter((c) => fields.includes(c.id as Field))
+            .map((c) => (
+              <MenuChoice
+                key={c.id}
+                checked={c.getIsVisible()}
+                disabled={!c.getCanHide()}
+                onSelect={(e) => e.preventDefault()}
+                onCheckedChange={() => c.toggleVisibility()}
+              >
+                {c.columnDef.header as string}
+              </MenuChoice>
+            ))}
         </Dropdown>
       </div>
       {filters && (

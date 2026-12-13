@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/controls'
 import { Dialog } from '@/components/ui/overlays'
 import type { TrackerClient } from '@/lib/supabase'
-import { draft, fields, labels, schema, type Application, type Catalog } from './model'
+import { draft, activeFields, fieldName, validation, type Application, type Catalog } from './model'
 import { FieldInput } from './Fields'
 import { useSave } from './data'
 
@@ -20,7 +20,10 @@ export function ApplicationEditor({
   close: (message?: string) => void
 }) {
   const save = useSave(client, catalog)
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: draft(catalog, row) })
+  const form = useForm({
+    resolver: zodResolver(validation(catalog)),
+    defaultValues: draft(catalog, row),
+  })
   const dismiss = () => {
     if (!save.isPending) close()
   }
@@ -53,7 +56,7 @@ export function ApplicationEditor({
           </p>
         ) : (
           <fieldset disabled={save.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
-            {fields.map((field) => (
+            {activeFields(catalog).map((field) => (
               <Controller
                 key={field}
                 name={field}
@@ -65,7 +68,7 @@ export function ApplicationEditor({
                       (field === 'notes' || field === 'resume' ? 'sm:col-span-2' : '')
                     }
                   >
-                    <span className="font-medium">{labels[field]}</span>
+                    <span className="font-medium">{fieldName(field, catalog)}</span>
                     <FieldInput
                       field={field}
                       row={row}

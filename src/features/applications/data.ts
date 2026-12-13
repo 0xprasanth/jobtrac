@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TrackerClient } from '@/lib/supabase'
 import type { TablesInsert } from '@/types/database'
+import { encodeCustom } from './model'
 import type { Application, Catalog, Draft, Option } from './model'
 
 export async function pages<T>(
@@ -19,7 +20,7 @@ export function useTracker(client: TrackerClient) {
   return useQuery({
     queryKey: ['tracker'],
     queryFn: async ({ signal }): Promise<TrackerData> => {
-      const [rows, options] = await Promise.all([
+      const [rows, options, columns] = await Promise.all([
         pages((from, to) =>
           client
             .from('applications')
@@ -38,8 +39,17 @@ export function useTracker(client: TrackerClient) {
             .range(from, to)
             .abortSignal(signal),
         ),
+        pages((from, to) =>
+          client
+            .from('column_definitions')
+            .select()
+            .order('display_order')
+            .order('id')
+            .range(from, to)
+            .abortSignal(signal),
+        ),
       ])
-      return { rows, options }
+      return { rows, options, columns }
     },
   })
 }
@@ -96,9 +106,10 @@ export function useSave(client: TrackerClient, catalog: Catalog) {
         if (error) throw error
         return
       }
-      const { resume, salary, website, notes, ...required } = values
+      const { custom, resume, salary, website, notes, ...required } = values
       const payload: TablesInsert<'applications'> = {
         ...required,
+        custom_fields: encodeCustom(catalog, custom, row),
         salary: salary === '' ? null : Number(salary),
         website: website || null,
         notes: notes || null,

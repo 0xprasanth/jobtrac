@@ -27,7 +27,12 @@ export function fixture() {
       const rows = db[table]
       if (!rows) throw Error('Unexpected table')
       const method = init?.method ?? 'GET'
-      if (method === 'GET') return Response.json(rows)
+      if (method === 'GET')
+        return Response.json(
+          table === 'column_definitions' || table === 'dropdown_options'
+            ? [...db[table]].sort((a, b) => a.display_order - b.display_order)
+            : rows,
+        )
       if (api.fail) return Response.json({ message: 'Failed' }, { status: 400 })
       const id = url.searchParams.get('id')?.slice(3)
       const index = rows.findIndex((r) => r.id === id)
@@ -35,7 +40,8 @@ export function fixture() {
       if (
         method !== 'POST' &&
         (!before ||
-          ('updated_at' in before &&
+          (table === 'applications' &&
+            'updated_at' in before &&
             url.searchParams.get('updated_at') !== 'eq.' + before.updated_at))
       )
         return Response.json({ message: 'Conflict' }, { status: 406 })

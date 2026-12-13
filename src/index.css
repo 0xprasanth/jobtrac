@@ -116,18 +116,36 @@ header :focus-visible {
   background: color-mix(in srgb, var(--card), var(--primary) 4%);
 }
 .status-badge {
-  @apply inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-medium text-sky-900 dark:bg-sky-950 dark:text-sky-200;
+  @apply inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+  --tone: #3386e3;
+  background: color-mix(in srgb, var(--tone) 16%, var(--card));
 }
-.status-badge[data-status='Interview'] {
-  @apply bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200;
+.status-badge::before {
+  content: '';
+  background: var(--tone);
+  @apply size-2 shrink-0 rounded-full;
 }
-.status-badge[data-status='Offer'] {
-  @apply bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200;
+[data-color='cyan'] {
+  --tone: #0897af;
 }
-.status-badge[data-status='Screening'] {
-  @apply bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200;
+[data-color='purple'] {
+  --tone: #9161d8;
 }
-
+[data-color='green'] {
+  --tone: #169965;
+}
+[data-color='grey'] {
+  --tone: #80918b;
+}
+[data-color='amber'] {
+  --tone: #e9a216;
+}
+[data-color='orange'] {
+  --tone: #ec7028;
+}
+[data-color='red'] {
+  --tone: #db544d;
+}
 .flow-panel {
   @apply relative flex h-44 items-center overflow-hidden md:h-auto md:min-h-svh;
   background-color: #103b35;

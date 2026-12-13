@@ -4,8 +4,12 @@ import { FieldInput, Value } from './Fields'
 import {
   draft,
   displayValue,
-  labels,
-  schema,
+  fieldName,
+  column,
+  isCustom,
+  encodeCustom,
+  readDraft,
+  validation,
   webLink,
   type Application,
   type Field,
@@ -24,18 +28,24 @@ export function InlineCell({ row, field, data, save }: Props) {
   const [error, setError] = useState('')
   const button = useRef<HTMLButtonElement>(null)
   const display = displayValue(row, field, data)
-  const link = field === 'website' && webLink(display)
+  const link =
+    (field === 'website' || column(field, data)?.field_type === 'url') && webLink(display)
   function finish(commit: boolean, focus = true) {
     const initial = draft(data, row)
-    if (commit && input !== undefined && initial[field] !== input) {
-      const result = schema.safeParse({ ...initial, [field]: input })
+    if (commit && input !== undefined && readDraft(initial, field) !== input) {
+      const result = validation(data).safeParse(
+        isCustom(field)
+          ? { ...initial, custom: { ...initial.custom, [field.slice(7)]: input } }
+          : { ...initial, [field]: input },
+      )
       if (!result.success) {
         setError(result.error.issues[0]?.message ?? 'Invalid value')
         return false
       }
-      const value = result.data[field]
+      const value = readDraft(result.data, field)
       const next = { ...row }
-      if (field === 'salary') next.salary = value ? Number(value) : null
+      if (isCustom(field)) next.custom_fields = encodeCustom(data, result.data.custom, row)
+      else if (field === 'salary') next.salary = value ? Number(value) : null
       else if (field === 'resume')
         next.resume_id =
           data.options.find((o) => o.kind === 'resume' && o.label === value)?.id ?? null
@@ -118,16 +128,16 @@ export function InlineCell({ row, field, data, save }: Props) {
         type="button"
         aria-label={
           'Edit ' +
-          labels[field] +
+          fieldName(field, data) +
           ' for ' +
           row.company +
           (field !== 'company' && display ? ' · ' + display : '')
         }
         className="min-h-8 min-w-0 grow truncate rounded px-2 text-left hover:bg-muted"
         title={display}
-        onClick={() => setInput(draft(data, row)[field])}
+        onClick={() => setInput(readDraft(draft(data, row), field))}
       >
-        <Value field={field} value={display} />
+        <Value field={field} value={display} row={row} catalog={data} />
       </button>
       {link && (
         <a

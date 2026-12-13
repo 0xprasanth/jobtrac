@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Workspace from '@/components/layout/Workspace'
 
 import { fixture } from './tracker'
@@ -149,4 +149,63 @@ test('combines filters, sorting, inline editing, cancellation and rollback', asy
   fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Salary' }))
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
   expect(screen.queryByRole('columnheader', { name: 'Salary' })).toBeNull()
+})
+
+test('custom fields and option IDs survive rename, archive and refresh', async () => {
+  const { client, api } = fixture()
+  const view = openWorkspace(client)
+  await screen.findByText('No applications yet')
+  click('Fields')
+  const types = ['text', 'number', 'date', 'url', 'checkbox', 'dropdown']
+  for (const type of types) {
+    change('Column name', 'My ' + type)
+    change('Column type', type)
+    click('Add column')
+    await screen.findByText('My ' + type, { selector: 'strong' })
+  }
+  click('Manage options')
+  change('Option name', 'Referral')
+  click('Add option')
+  await screen.findByText('Referral')
+  click('Close fields and dropdowns')
+  click('Add application')
+  change('Company', 'Acme')
+  change('Position', 'Designer')
+  change('My text', 'hello')
+  change('My number', '23')
+  change('My date', '2026-10-01')
+  change('My url', 'https://example.org')
+  fireEvent.click(screen.getByLabelText('My checkbox'))
+  const id = api.db.dropdown_options.find((o) => o.label === 'Referral')!.id
+  change('My dropdown', id)
+  click('Save')
+  await screen.findByText('Application added')
+  expect(Object.values(api.db.applications[0]!.custom_fields)).toEqual(
+    expect.arrayContaining(['hello', 23, '2026-10-01', 'https://example.org', true, id]),
+  )
+  click('Fields')
+  click('Edit My text')
+  change('Column name', 'Source')
+  click('Save changes')
+  await screen.findByText('Source', { selector: 'strong' })
+  click('Hide Source')
+  await screen.findByRole('button', { name: 'Show Source' })
+  change('Manage', 'status')
+  click('Edit Applied')
+  change('Option name', 'Submitted')
+  change('Option colour', 'cyan')
+  click('Save changes')
+  await screen.findByRole('button', { name: 'Archive Submitted' })
+  click('Archive Submitted')
+  await screen.findByRole('button', { name: 'Restore Submitted' })
+  view.unmount()
+  openWorkspace(client)
+  await screen.findByText('Submitted')
+  expect(screen.queryByRole('columnheader', { name: 'Source' })).toBeNull()
+  click('Edit Acme')
+  expect(screen.getByDisplayValue('hello')).toBeTruthy()
+  change('Notes', 'Changed')
+  click('Save')
+  await waitFor(() => expect(api.db.applications[0]?.notes).toBe('Changed'))
+  expect(api.db.status_history.map((h) => h.status_id)).toEqual(['s0'])
 })

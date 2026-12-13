@@ -1,7 +1,16 @@
 import { CalendarDays } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { Input } from '@/components/ui/controls'
-import { choices, displayDate, labels, type Application, type Catalog, type Field } from './model'
+import {
+  choices,
+  displayDate,
+  fieldName,
+  column,
+  customValues,
+  type Application,
+  type Catalog,
+  type Field,
+} from './model'
 
 export function DateInput({ value, ...props }: ComponentProps<'input'> & { value: string }) {
   return (
@@ -39,11 +48,39 @@ export function FieldInput({
   onChange: (next: string) => void
 }) {
   const props = {
-    'aria-label': labels[field],
+    'aria-label': fieldName(field, catalog),
     value,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
   }
-  if (field === 'date_applied') return <DateInput {...props} />
+  const c = column(field, catalog)
+  if (c?.field_type === 'checkbox')
+    return (
+      <input
+        aria-label={c.name}
+        className="size-6 accent-primary"
+        type="checkbox"
+        checked={value === 'true'}
+        onChange={(e) => onChange(String(e.target.checked))}
+      />
+    )
+  if (c?.field_type === 'dropdown')
+    return (
+      <select {...props} className="field-control">
+        <option value="">Unspecified</option>
+        {catalog.options
+          .filter(
+            (o) => o.column_id === c.id && (!o.is_archived || o.id === customValues(row)[c.id]),
+          )
+          .map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+      </select>
+    )
+  if (c?.field_type === 'number') return <Input {...props} type="number" step="any" />
+  if (c?.field_type === 'url') return <Input {...props} type="url" placeholder="https://" />
+  if (field === 'date_applied' || c?.field_type === 'date') return <DateInput {...props} />
   if (field === 'status_id')
     return (
       <select className="field-control" {...props}>
@@ -80,11 +117,31 @@ export function FieldInput({
   )
 }
 
-export function Value({ value, field }: { value: string; field: Field }) {
+export function Value({
+  value,
+  field,
+  row,
+  catalog,
+}: {
+  value: string
+  field: Field
+  row: Application
+  catalog: Catalog
+}) {
   if (!value) return <>—</>
-  if (field === 'status_id')
+  const c = column(field, catalog)
+  const id =
+    field === 'status_id'
+      ? row.status_id
+      : field === 'resume'
+        ? row.resume_id
+        : c?.field_type === 'dropdown'
+          ? customValues(row)[c.id]
+          : null
+  const option = id ? catalog.options.find((o) => o.id === id) : undefined
+  if (option && (option.color || field === 'status_id'))
     return (
-      <span className="status-badge" data-status={value}>
+      <span className="status-badge" data-color={option.color}>
         {value}
       </span>
     )

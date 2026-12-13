@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/ui/states'
 import type { TrackerClient } from '@/lib/supabase'
 import { ApplicationArt } from './ApplicationArt'
 import { ApplicationEditor, type Editor } from './ApplicationEditor'
+import { ColumnSettings } from '@/features/columns/ColumnSettings'
 import { ApplicationTable } from './ApplicationTable'
 import { useTracker } from './data'
 
@@ -25,10 +26,13 @@ export function Applications({ client }: { client: TrackerClient }) {
   return (
     <>
       <PageHeader title="Applications">
-        <Button variant="primary" onClick={() => edit({})}>
-          <Plus aria-hidden />
-          Add application
-        </Button>
+        <div className="flex gap-2">
+          <ColumnSettings client={client} data={data} />
+          <Button variant="primary" onClick={() => edit({})}>
+            <Plus aria-hidden />
+            Add application
+          </Button>
+        </div>
       </PageHeader>
       {query.isError && (
         <p role="alert">
