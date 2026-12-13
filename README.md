@@ -2,7 +2,7 @@
 
 A private job application tracker for desktop and mobile. The goal is quick entry on a phone, an editable table on desktop and Sankey diagrams for exploring interview progress.
 
-**Current status** — Phase 8 delivers application metrics and drill-downs.
+**Current status** — Phases 0–9 are implemented. The next milestone is a separate interview progression diagram based on recorded status changes.
 
 - [Implementation roadmap](docs/IMPLEMENTATION.md) — milestones, dependencies and acceptance checks
 - [Database migrations](docs/DATABASE_MIGRATIONS.md) — local testing, hosted deployment, verification and recovery
@@ -28,6 +28,8 @@ Open the URL Vite prints, usually [localhost port 5173](http://localhost:5173). 
 - **Fields** manages custom columns, interview statuses, resume names and dropdown choices. Use the eye to hide a column in the table, the arrows to reorder, or the archive button to retire it. Restore an archived column to see its saved values. If Applied is archived, the first active status becomes the default.
 - On phones, tap **Add application** at the bottom. Expand **More details** for optional and custom fields. Change status right on a card or tap its title to edit. You can add the tracker to your home screen. It requires an internet connection.
 - **Analytics** filters by application date, including both endpoints. Select a count, month or status to inspect its records. Active uses the original Applied, Screening, Assessment and Interview statuses. Interviews, offers and rejections each count an application once if it ever reached that stage, even after a rename. Conversion percentages use all applications in the date range.
+- **Application flow** starts with Resume → Current status. Choose two to four different axes, use arrows to move them, or remove an axis. The pickers list compatible fields. Weeks begin on Monday. Numeric ranges include their lower bound and exclude their upper bound. Each layer shows up to eight categories, with blanks under **Unspecified** and smaller groups under **Other**.
+- Hover or focus a ribbon for its share of all filtered applications. Tap it or use **Inspect a flow** to see matching records. On a narrow screen, scroll the chart sideways to reach additional axes. The diagram compares field values for the same applications. It does not infer interview sequences.
 - **Settings** lets you choose a light or dark theme and comfortable or compact table rows. These two preferences stay in the current browser after sign-out. The moon or sun button switches themes directly.
 - Open the account menu to check the signed-in email address or **Sign out**. Use Tab and Enter to reach controls, arrow keys to navigate menus and Escape to close a menu or dialog.
 
@@ -113,4 +115,5 @@ Follow the [database migration guide](docs/DATABASE_MIGRATIONS.md) to apply SQL 
 - [`src/types/database.ts`](src/types/database.ts) contains generated types for the public schema.
 - [`supabase/migrations/`](supabase/migrations/) holds versioned SQL changes.
 - [`tests/database.test.ts`](tests/database.test.ts) checks the schema, ownership rules and interview history.
+- [Workspace tests](tests/workspace.test.tsx) exercise data entry, filters, field management, mobile cards and analytics using a simulated API. [Flow tests](tests/flows.test.ts) check Sankey grouping and totals.
 - [`tests/auth.test.tsx`](tests/auth.test.tsx) checks login, session restoration, error recovery and sign-out.

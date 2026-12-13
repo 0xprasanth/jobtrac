@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, CalendarRange } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -9,8 +9,10 @@ import type { TrackerClient } from '@/lib/supabase'
 import { pages, useTracker } from '../applications/data'
 import { DateInput, Value } from '../applications/Fields'
 import { displayDate, displayValue, type Catalog } from '../applications/model'
+import { defaults } from './flows'
 import { summarize, type Group } from './metrics'
 
+const SankeyPanel = lazy(() => import('./SankeyPanel'))
 export function Analytics({ client }: { client: TrackerClient }) {
   const tracker = useTracker(client)
   const history = useQuery({
@@ -27,6 +29,7 @@ export function Analytics({ client }: { client: TrackerClient }) {
   })
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const [axes, setAxes] = useState(defaults)
   const [selection, inspect] = useState<Group>()
   const reset = () => {
     setFrom('')
@@ -123,6 +126,15 @@ export function Analytics({ client }: { client: TrackerClient }) {
               </button>
             ))}
           </section>
+          <Suspense fallback={<Loading>Loading chart…</Loading>}>
+            <SankeyPanel
+              selected={axes}
+              set={setAxes}
+              rows={stats.rows}
+              catalog={tracker.data}
+              inspect={inspect}
+            />
+          </Suspense>
           <div className="grid min-w-0 gap-6 lg:grid-cols-2">
             <section className="min-w-0 rounded-xl border bg-card p-5">
               <h2 className="font-semibold">Monthly activity</h2>

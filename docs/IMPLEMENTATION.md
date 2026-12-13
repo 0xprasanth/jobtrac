@@ -2,7 +2,7 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0–8 are implemented. Continue with [Phase 9](#phase-9). The Phase 2 live two-device check still requires the owner’s private login.
+**Resume here** — Phases 0–9 are implemented. Continue with [Phase 10](#phase-10). The Phase 2 live two-device check still requires the owner’s private login.
 
 ## Progress
 
@@ -17,7 +17,7 @@ Build a private job application tracker at your own pace. Pick a phase whose dep
 | [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Complete    |
 | [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Complete    |
 | [8](#phase-8)   | Dashboard and analytics                           | 5        | Complete    |
-| [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Pending     |
+| [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Complete    |
 | [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Pending     |
 | [11](#phase-11) | Data export and refinements                       | 7, 10    | Pending     |
 | [12](#phase-12) | Testing and production deployment                 | 11       | Pending     |
@@ -225,17 +225,19 @@ Suggested commit — `feat(analytics): add application metrics and date filters`
 
 ### Custom Sankey diagrams
 
-- [ ] Lazy-load D3 Sankey. Separate the aggregation utility from the responsive SVG component.
-- [ ] Let the user select, add, remove and reorder two to four distinct compatible dimensions. Show the choices in each picker.
-- [ ] Support company, position, current status, resume, custom text, dropdowns and checkboxes. Group dates by week, month or year and numbers such as salary into ranges. Exclude notes and URLs.
-- [ ] Start with Resume → Current status. Other examples include Position → Status and Source → Position → Status.
-- [ ] Group blanks under Unspecified and smaller categories under Other for crowded dimensions. Qualify nodes by dimension and count applications between adjacent nodes.
-- [ ] Show counts and percentages on hover or tap. Let the user select a flow to inspect its applications.
+- [x] Lazy-load D3 Sankey. Separate the aggregation utility from the responsive SVG component.
+- [x] Let the user select, add, remove and reorder two to four distinct compatible dimensions. Show the choices in each picker.
+- [x] Support company, position, current status, resume, custom text, dropdowns and checkboxes. Group dates by week, month or year and numbers such as salary into ranges. Exclude notes and URLs.
+- [x] Start with Resume → Current status. Other examples include Position → Status and Source → Position → Status.
+- [x] Group blanks under Unspecified and smaller categories under Other for crowded dimensions. Qualify nodes by dimension and count applications between adjacent nodes.
+- [x] Show counts and percentages on hover or tap. Let the user select a flow to inspect its applications.
 
 **Verify**
 
-- [ ] Reorder dimensions, add a compatible custom column and change the date range. Check that each layer accounts for all filtered applications.
-- [ ] Test missing values, duplicate labels across dimensions, crowded categories, touch interaction and a small screen.
+- [x] Reorder dimensions, add a compatible custom column and change the date range. Check that each layer accounts for all filtered applications.
+- [x] Test missing values, duplicate labels across dimensions, crowded categories, touch interaction and a small screen.
+
+Unit tests verify layer totals, grouping, blanks, archived options and shared labels. Chrome at 320, 375 and 1360 pixels verified tap or click, adding and reordering custom axes, changing the date range and inspecting applications.
 
 Suggested commit — `feat(analytics): add configurable Sankey diagrams`
 
