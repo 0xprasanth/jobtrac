@@ -2,7 +2,7 @@
 
 A private job application tracker for desktop and mobile. The goal is quick entry on a phone, an editable table on desktop and Sankey diagrams for exploring interview progress.
 
-**Current status** — Phase 2 adds private email and password sign-in. After signing in, you can verify your account and sign out of this browser. The workspace layout comes in Phase 3 and application entry in Phase 4.
+**Current status** — Phase 3 adds a responsive workspace behind private sign-in. You can explore the table with fictional applications. Saving applications starts in Phase 4.
 
 - [Implementation roadmap](docs/IMPLEMENTATION.md) — milestones, dependencies and acceptance checks
 - [Database migrations](docs/DATABASE_MIGRATIONS.md) — local testing, hosted deployment, verification and recovery
@@ -19,6 +19,15 @@ pnpm dev
 ```
 
 Open the URL Vite prints, usually [localhost port 5173](http://localhost:5173). The setup screen and automated tests work without a Supabase account or Docker.
+
+## Explore the workspace
+
+- **Applications** opens with an empty table. Select **Preview sample data** to try searching, filtering by interview status, sorting and choosing columns. On narrow screens, scroll the table sideways. **Exit preview** removes the examples. Preview rows never go to Supabase.
+- **Analytics** shows an illustration of the planned application flow. Metrics and interactive charts come in Phases 8–10.
+- **Settings** lets you choose a light or dark theme and comfortable or compact table rows. These two preferences stay in the current browser after sign-out. The moon or sun button switches themes directly.
+- Open the account menu to check the signed-in email address or **Sign out**. Use Tab and Enter to reach controls, arrow keys to navigate menus and Escape to close a menu or dialog.
+
+The `#applications` and `#analytics` links support browser history and refresh. Both views require a verified session.
 
 ## Connect a Supabase project
 

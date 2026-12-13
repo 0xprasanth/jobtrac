@@ -1,3 +1,4 @@
+import { Brand } from '@/components/layout/Brand'
 import type { ReactNode } from 'react'
 import { Check, FileText, MessagesSquare } from 'lucide-react'
 
@@ -60,19 +61,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     <main className="grid min-h-svh grid-rows-[auto_1fr] md:grid-cols-[48%_1fr] md:grid-rows-1">
       <div className="flow-panel">
         <div className="absolute left-6 z-10 flex items-center gap-3 text-xl font-semibold tracking-tight text-white md:top-11 md:left-[8%]">
-          <svg
-            aria-hidden="true"
-            width="34"
-            height="32"
-            viewBox="0 0 34 32"
-            fill="none"
-            strokeWidth="6"
-          >
-            <path d="M1 8C19 8 15 3 33 3" stroke="#abebc8" />
-            <path d="M1 16H33" stroke="#f9ce83" />
-            <path d="M1 24C19 24 15 29 33 29" stroke="#bfb9f3" />
-          </svg>
-          ARP-JT
+          <Brand />
         </div>
         <div className="flow-art absolute right-0 w-[52%] max-w-52 md:mt-10 md:w-full md:max-w-none">
           <FlowArtwork />

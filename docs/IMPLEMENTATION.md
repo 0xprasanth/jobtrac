@@ -2,7 +2,7 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0–2 are implemented. [Phase 3](#phase-3) covers the application layout and design system. The live two-device check below requires the owner's private login.
+**Resume here** — Phases 0–3 are implemented. [Phase 4](#phase-4) connects the Applications view to Supabase and enables entry, editing and deletion. The Phase 2 live two-device check still requires the owner's private login.
 
 ## Progress
 
@@ -11,7 +11,7 @@ Build a private job application tracker at your own pace. Pick a phase whose dep
 | [0](#phase-0)   | Project foundation                                | —        | Complete    |
 | [1](#phase-1)   | Database architecture                             | 0        | Complete    |
 | [2](#phase-2)   | Authentication                                    | 1        | Implemented |
-| [3](#phase-3)   | Application layout and design system              | 0        | Pending     |
+| [3](#phase-3)   | Application layout and design system              | 0        | Complete    |
 | [4](#phase-4)   | Application CRUD · first usable MVP               | 2, 3     | Pending     |
 | [5](#phase-5)   | Interactive data table                            | 4        | Pending     |
 | [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Pending     |
@@ -104,14 +104,16 @@ Suggested commit — `feat(auth): implement private authentication and session m
 
 ### Application layout and design system
 
-- [ ] Define typography, spacing, neutral backgrounds, subtle borders and restrained accent colours for light and dark themes.
-- [ ] Build responsive navigation for Applications and Analytics, with settings and theme controls.
-- [ ] Create shared page headers, buttons, inputs, dialogs, dropdowns, loading indicators, error states and empty states.
-- [ ] Keep the desktop workspace compact. Put Add application beside the page heading and search, filters, sorting and column controls above the table.
+- [x] Define typography, spacing, neutral backgrounds, subtle borders and restrained accent colours for light and dark themes.
+- [x] Build responsive navigation for Applications and Analytics, with settings and theme controls.
+- [x] Create shared page headers, buttons, inputs, dialogs, dropdowns, loading indicators, error states and empty states.
+- [x] Keep the desktop workspace compact. Put Add application beside the page heading and search, filters, sorting and column controls above the table.
 
 **Verify**
 
-- [ ] Navigate the primary views on desktop and mobile. Check both themes, keyboard focus and readable contrast.
+- [x] Navigate the primary views on desktop and mobile. Check both themes, keyboard focus and readable contrast.
+
+Verified navigation, keyboard menus, settings, theme persistence and sign-out at 320, 375, 800 and 1360 pixels in Chrome with simulated authentication. The [table preview](../README.md#explore-the-workspace) uses fictional rows. Application entry stays disabled until Phase 4.
 
 Suggested commit — `feat(ui): establish design system and responsive application shell`
 

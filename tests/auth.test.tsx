@@ -76,7 +76,10 @@ test('restores the saved session, clears private state on local sign-out and sta
   const restored = render(<App client={client} />)
   expect(screen.queryByText(email)).toBeNull()
   await screen.findByText(email)
-  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  fireEvent.keyDown(screen.getByRole('button', { name: `Account menu for ${email}` }), {
+    key: 'Enter',
+  })
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
   await screen.findByLabelText('Email')
   expect(screen.queryByText(email)).toBeNull()
   expect(localStorage.getItem(storageKey)).toBeNull()

@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { LogOut } from 'lucide-react'
+import { ErrorState, Loading } from '@/components/ui/states'
 import type { TrackerClient } from '@/lib/supabase'
+import { AuthLayout } from './AuthLayout'
+
+const Workspace = lazy(() => import('@/components/layout/Workspace'))
 
 type Access = { state: 'checking' | 'failed' } | { state: 'ready'; email: string }
 
@@ -55,33 +59,38 @@ export function PrivateTracker({ client }: { client: TrackerClient }) {
     }
   }
 
-  if (leaving) return <p role="status">Signing out…</p>
-  if (access.state === 'checking') return <p role="status">Opening your tracker…</p>
+  if (leaving || access.state === 'checking')
+    return (
+      <AuthLayout>
+        <Loading>{leaving ? 'Signing out…' : 'Opening your tracker…'}</Loading>
+      </AuthLayout>
+    )
+
+  if (access.state === 'ready') {
+    return (
+      <Suspense
+        fallback={
+          <AuthLayout>
+            <Loading>Opening your tracker…</Loading>
+          </AuthLayout>
+        }
+      >
+        <Workspace email={access.email} onSignOut={signOut} logoutError={logoutError} />
+      </Suspense>
+    )
+  }
+
   return (
-    <>
-      {access.state === 'ready' ? (
-        <>
-          <h1>Job application tracker</h1>
-          <p className="mt-4 text-muted-foreground">Signed in as</p>
-          <p className="font-medium wrap-anywhere">{access.email}</p>
-        </>
-      ) : (
-        <>
-          <h1>Tracker unavailable</h1>
-          <p role="alert" className="mt-3 text-muted-foreground">
-            We couldn’t open your tracker. Check your connection and try again.
-          </p>
-          <button
-            className="auth-action mt-6"
-            onClick={() => {
-              setAccess({ state: 'checking' })
-              setAttempt((current) => current + 1)
-            }}
-          >
-            Try again
-          </button>
-        </>
-      )}
+    <AuthLayout>
+      <ErrorState
+        title="Tracker unavailable"
+        onRetry={() => {
+          setAccess({ state: 'checking' })
+          setAttempt((current) => current + 1)
+        }}
+      >
+        We couldn’t open your tracker. Check your connection and try again.
+      </ErrorState>
       {logoutError && (
         <p role="alert" className="mt-3 text-destructive">
           Sign-out failed. Please try again.
@@ -93,6 +102,6 @@ export function PrivateTracker({ client }: { client: TrackerClient }) {
       >
         <LogOut size={17} aria-hidden /> Sign out
       </button>
-    </>
+    </AuthLayout>
   )
 }
