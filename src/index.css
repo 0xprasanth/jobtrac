@@ -104,17 +104,17 @@ header :focus-visible {
 }
 
 .application-table {
-  @apply w-full border-collapse text-left text-sm whitespace-nowrap;
+  @apply min-w-full table-fixed border-separate border-spacing-0 text-left text-sm whitespace-nowrap;
 }
-
 .application-table th {
-  @apply border-r border-b bg-muted/65 px-4 py-3 text-[13px] font-medium text-muted-foreground last:border-r-0;
+  @apply sticky top-0 z-10 border-r border-b bg-muted px-4 py-3 text-[13px] font-medium text-muted-foreground last:z-20;
 }
-
 .application-table td {
-  @apply border-t px-4 py-(--row-spacing) tabular-nums first:font-medium;
+  @apply border-b px-2 py-[calc(var(--row-spacing)*0.6)] tabular-nums first:font-medium;
 }
-
+.application-table tr:hover td {
+  background: color-mix(in srgb, var(--card), var(--primary) 4%);
+}
 .status-badge {
   @apply inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-medium text-sky-900 dark:bg-sky-950 dark:text-sky-200;
 }

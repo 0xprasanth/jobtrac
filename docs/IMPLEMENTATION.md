@@ -2,7 +2,7 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0–4 are implemented. Continue with [Phase 5](#phase-5). The Phase 2 live two-device check still requires the owner’s private login.
+**Resume here** — Phases 0–5 are implemented. Continue with [Phase 6](#phase-6). The Phase 2 live two-device check still requires the owner’s private login.
 
 ## Progress
 
@@ -13,7 +13,7 @@ Build a private job application tracker at your own pace. Pick a phase whose dep
 | [2](#phase-2)   | Authentication                                    | 1        | Implemented |
 | [3](#phase-3)   | Application layout and design system              | 0        | Complete    |
 | [4](#phase-4)   | Application CRUD · first usable MVP               | Complete | Pending     |
-| [5](#phase-5)   | Interactive data table                            | 4        | Pending     |
+| [5](#phase-5)   | Interactive data table                            | Complete | Pending     |
 | [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Pending     |
 | [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Pending     |
 | [8](#phase-8)   | Dashboard and analytics                           | 5        | Pending     |
@@ -151,15 +151,17 @@ Suggested commit — `feat(applications): implement application CRUD and validat
 
 ### Interactive data table
 
-- [ ] Add TanStack Table, sticky headers, resizing and column visibility controls.
-- [ ] Build inline editors including status dropdowns, calendar selection and expandable notes.
-- [ ] Support global search, column sorting, status filters and date filters together.
-- [ ] Save with Enter, cancel with Escape and move between cells with Tab. Roll back optimistic updates after failed saves.
+- [x] Add TanStack Table, sticky headers, resizing and column visibility controls.
+- [x] Build inline editors including status dropdowns, calendar selection and expandable notes.
+- [x] Support global search, column sorting, status filters and date filters together.
+- [x] Save with Enter, cancel with Escape and move between cells with Tab. Roll back optimistic updates after failed saves.
 
 **Verify**
 
-- [ ] Combine search, filters and sorting, then edit a row without opening its full form.
-- [ ] Cancel one edit and force another to fail. Verify previous values remain in the table and database.
+- [x] Combine search, filters and sorting, then edit a row without opening its full form.
+- [x] Cancel one edit and force another to fail. Verify previous values remain in the table and database.
+
+Vitest verifies combined filters, sorting, cancellation, rollback and visibility. Chrome verified Tab navigation and saving with Enter.
 
 Suggested commit — `feat(table): add inline editing, filtering and column controls`
 

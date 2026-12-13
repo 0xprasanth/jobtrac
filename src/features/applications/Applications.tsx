@@ -1,13 +1,12 @@
 import { useState } from 'react'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/controls'
 import { EmptyState, ErrorState, Loading } from '@/components/ui/states'
 import type { TrackerClient } from '@/lib/supabase'
 import { ApplicationArt } from './ApplicationArt'
 import { ApplicationEditor, type Editor } from './ApplicationEditor'
-import { Value } from './Fields'
-import { displayValue, fields, labels, webLink } from './model'
+import { ApplicationTable } from './ApplicationTable'
 import { useTracker } from './data'
 
 export function Applications({ client }: { client: TrackerClient }) {
@@ -41,58 +40,10 @@ export function Applications({ client }: { client: TrackerClient }) {
           {feedback}
         </p>
       )}
-      <div className="overflow-hidden rounded-xl border bg-card">
-        {data.rows.length ? (
-          <div className="overflow-auto">
-            <table className="application-table" aria-label="Applications">
-              <thead>
-                <tr>
-                  {fields.map((key) => (
-                    <th key={key}>{labels[key]}</th>
-                  ))}
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.rows.map((row) => (
-                  <tr key={row.id}>
-                    {fields.map((key) => {
-                      const value = displayValue(row, key, data)
-                      const link = key === 'website' && webLink(value)
-                      return (
-                        <td key={key} className="max-w-60 truncate">
-                          {link ? (
-                            <a
-                              href={link}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-primary underline"
-                            >
-                              {value}
-                            </a>
-                          ) : (
-                            <Value field={key} value={value} />
-                          )}
-                        </td>
-                      )
-                    })}
-                    <td>
-                      <Button aria-label={'Edit ' + row.company} onClick={() => edit({ row })}>
-                        <Pencil />
-                      </Button>
-                      <Button
-                        aria-label={'Delete ' + row.company}
-                        onClick={() => edit({ row, remove: true })}
-                      >
-                        <Trash2 />
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
+      {data.rows.length ? (
+        <ApplicationTable data={data} client={client} edit={edit} />
+      ) : (
+        <div className="overflow-hidden rounded-xl border bg-card">
           <EmptyState
             title="No applications yet"
             art={<ApplicationArt />}
@@ -100,8 +51,8 @@ export function Applications({ client }: { client: TrackerClient }) {
           >
             Start with a company and position. You can fill in the rest later.
           </EmptyState>
-        )}
-      </div>
+        </div>
+      )}
       {editor && (
         <ApplicationEditor
           client={client}

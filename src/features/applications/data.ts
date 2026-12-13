@@ -64,10 +64,26 @@ async function resumeId(client: TrackerClient, options: Option[], name: string, 
   return data.id
 }
 
-type Change = { row?: Application; values: Draft } | { row: Application; values?: never }
+type Change =
+  | { row?: Application; values: Draft; optimistic?: Application }
+  | { row: Application; values?: never }
 export function useSave(client: TrackerClient, catalog: Catalog) {
   const cache = useQueryClient()
   return useMutation({
+    onMutate: async (change) => {
+      if (!change.values || !change.optimistic) return
+      await cache.cancelQueries({ queryKey: ['tracker'] })
+      const previous = cache.getQueryData<TrackerData>(['tracker'])
+      const next = change.optimistic
+      cache.setQueryData<TrackerData>(
+        ['tracker'],
+        (old) => old && { ...old, rows: old.rows.map((r) => (r.id === next.id ? next : r)) },
+      )
+      return previous
+    },
+    onError: (_error, _change, previous) => {
+      if (previous) cache.setQueryData(['tracker'], previous)
+    },
     mutationFn: async ({ row, values }: Change) => {
       const table = client.from('applications')
       if (!values) {

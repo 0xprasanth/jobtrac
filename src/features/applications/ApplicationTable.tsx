@@ -1,0 +1,254 @@
+import { useMemo, useState } from 'react'
+import {
+  getCoreRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type SortingState,
+} from '@tanstack/react-table'
+import { ArrowDown, ArrowUp, Columns3, ListFilter, Pencil, Search, Trash2 } from 'lucide-react'
+import type { TrackerClient } from '@/lib/supabase'
+import { Button, Input } from '@/components/ui/controls'
+import { Dropdown, MenuChoice } from '@/components/ui/overlays'
+import { DateInput } from './Fields'
+import { InlineCell } from './InlineCell'
+import { displayValue, fields, labels, type Field, type Application } from './model'
+import { type TrackerData, useSave } from './data'
+import type { Editor } from './ApplicationEditor'
+
+export function ApplicationTable({
+  data,
+  client,
+  edit,
+}: {
+  data: TrackerData
+  client: TrackerClient
+  edit: (editor: Editor) => void
+}) {
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [filters, showFilters] = useState(false)
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'date_applied', desc: true }])
+  const save = useSave(client, data)
+  const count = [status, from, to].filter(Boolean).length
+  function clear() {
+    setSearch('')
+    setStatus('')
+    setFrom('')
+    setTo('')
+  }
+  const filtered = useMemo(
+    () =>
+      data.rows.filter(
+        (row) =>
+          (!status || status === row.status_id) &&
+          (!from || from <= row.date_applied) &&
+          (!to || to >= row.date_applied) &&
+          (!search.trim() ||
+            fields.some((key) =>
+              displayValue(row, key, data).toLowerCase().includes(search.trim().toLowerCase()),
+            )),
+      ),
+    [data, search, status, from, to],
+  )
+  const columns = useMemo<ColumnDef<Application>[]>(
+    () =>
+      fields.map((key) => ({
+        id: key,
+        header: labels[key],
+        accessorFn: (row) =>
+          key === 'date_applied' || key === 'salary' ? row[key] : displayValue(row, key, data),
+        size: key === 'salary' ? 112 : key === 'notes' ? 220 : 174,
+        minSize: 104,
+        enableHiding: key !== 'company',
+      })),
+    [data],
+  )
+  // eslint-disable-next-line react-hooks/incompatible-library -- Read TanStack's live getters only during render.
+  const table = useReactTable({
+    columns,
+    data: filtered,
+    getRowId: (row) => row.id,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    columnResizeMode: 'onChange',
+  })
+  const rows = table.getRowModel().rows
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative mr-auto w-full sm:w-72">
+          <Search size={17} aria-hidden className="absolute top-3 left-3 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label="Search applications"
+            placeholder="Search applications…"
+            className="pl-10"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <span className="mr-2 text-sm text-muted-foreground">
+          {rows.length} of {data.rows.length}
+        </span>
+        <Button aria-expanded={filters} onClick={() => showFilters(!filters)}>
+          <ListFilter />
+          Filters{count ? ' (' + count + ')' : ''}
+        </Button>
+        <Dropdown
+          title="Visible columns"
+          trigger={
+            <Button>
+              <Columns3 />
+              Columns
+            </Button>
+          }
+        >
+          {table.getAllLeafColumns().map((c) => (
+            <MenuChoice
+              key={c.id}
+              checked={c.getIsVisible()}
+              disabled={!c.getCanHide()}
+              onSelect={(e) => e.preventDefault()}
+              onCheckedChange={() => c.toggleVisibility()}
+            >
+              {c.columnDef.header as string}
+            </MenuChoice>
+          ))}
+        </Dropdown>
+      </div>
+      {filters && (
+        <div className="mb-4 grid items-end gap-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-[1fr_1fr_1fr_auto]">
+          <label className="grid min-w-0 gap-1">
+            Interview status
+            <select
+              className="field-control"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              <option value="">All statuses</option>
+              {data.options
+                .filter((o) => o.kind === 'status')
+                .map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="grid gap-1">
+            Applied from
+            <DateInput
+              aria-label="Applied from"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </label>
+          <label className="grid gap-1">
+            Applied through
+            <DateInput
+              aria-label="Applied through"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </label>
+          <Button onClick={clear}>Clear</Button>
+        </div>
+      )}
+      {save.isError && (
+        <p className="mb-3 text-sm text-destructive" role="alert">
+          Couldn’t save that edit. Check your connection and try again.
+        </p>
+      )}
+      <div className="max-h-[65dvh] overflow-auto rounded-xl border bg-card">
+        <table
+          aria-label="Applications"
+          className="application-table"
+          style={{ width: table.getTotalSize() + 98 }}
+        >
+          <thead>
+            <tr>
+              {table.getFlatHeaders().map((h) => {
+                const direction = h.column.getIsSorted()
+                return (
+                  <th
+                    key={h.id}
+                    style={{ width: h.getSize() }}
+                    aria-sort={
+                      direction === 'asc' ? 'ascending' : direction ? 'descending' : 'none'
+                    }
+                  >
+                    <button
+                      className="flex w-full items-center gap-1"
+                      onClick={h.column.getToggleSortingHandler()}
+                    >
+                      <span className="truncate">{h.column.columnDef.header as string}</span>
+                      {direction === 'asc' ? (
+                        <ArrowUp size={14} />
+                      ) : direction ? (
+                        <ArrowDown size={14} />
+                      ) : null}
+                    </button>
+                    <div
+                      className="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none select-none hover:bg-primary/30"
+                      onMouseDown={h.getResizeHandler()}
+                      onTouchStart={h.getResizeHandler()}
+                      onDoubleClick={() => h.column.resetSize()}
+                    />
+                  </th>
+                )
+              })}
+              <th className="right-0">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ original: row, getVisibleCells }) => (
+              <tr key={row.id}>
+                {getVisibleCells().map((cell) => (
+                  <td key={cell.id} data-entry>
+                    <InlineCell
+                      row={row}
+                      data={data}
+                      field={cell.column.id as Field}
+                      save={(values, optimistic) => save.mutate({ row, values, optimistic })}
+                    />
+                  </td>
+                ))}
+                <td className="sticky right-0 border-l bg-card">
+                  <Button
+                    variant="ghost"
+                    className="px-2"
+                    aria-label={'Edit ' + row.company}
+                    onClick={() => edit({ row })}
+                  >
+                    <Pencil />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="px-2 text-destructive"
+                    aria-label={'Delete ' + row.company}
+                    onClick={() => edit({ row, remove: true })}
+                  >
+                    <Trash2 />
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!rows.length && (
+          <div className="p-8 text-center">
+            <p>No matching applications</p>
+            <Button className="mt-3" onClick={clear}>
+              Clear search and filters
+            </Button>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}

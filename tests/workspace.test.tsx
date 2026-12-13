@@ -112,3 +112,41 @@ test('validates salary, dates, links and local calendar days', () => {
   expect(webLink('javascript:alert(1)')).toBeUndefined()
   expect(webLink('https://example.test')).toBe('https://example.test/')
 })
+
+test('combines filters, sorting, inline editing, cancellation and rollback', async () => {
+  const { client, api } = fixture()
+  openWorkspace(client)
+  await create()
+  await screen.findByText('Application added')
+  click('Filters')
+  change('Interview status', 's0')
+  change('Applied from', localDate())
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'wri' } })
+  click('Company')
+  expect(screen.getByRole('columnheader', { name: 'Company' }).getAttribute('aria-sort')).toBe(
+    'ascending',
+  )
+  const edit = (value: string, key: string) => {
+    click('Edit Company for Northstar')
+    change('Company', value)
+    fireEvent.keyDown(screen.getByLabelText('Company'), { key })
+  }
+  edit('Cancel me', 'Escape')
+  expect(api.db.applications[0]?.company).toBe('Northstar')
+  api.fail = true
+  edit('Rollback', 'Enter')
+  await screen.findByRole('alert')
+  screen.getByText('Northstar')
+  expect(api.db.applications[0]?.company).toBe('Northstar')
+  api.fail = false
+  edit('Success', 'Enter')
+  await screen.findByText('Success')
+  change('Interview status', 's1')
+  screen.getByText('No matching applications')
+  click('Clear search and filters')
+  screen.getByText('Success')
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Columns' }), { key: 'Enter' })
+  fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Salary' }))
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+  expect(screen.queryByRole('columnheader', { name: 'Salary' })).toBeNull()
+})
