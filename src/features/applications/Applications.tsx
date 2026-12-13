@@ -1,220 +1,118 @@
 import { useState } from 'react'
-import { ArrowDownUp, Columns3, Eye, ListFilter, Plus, Search, X } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { Button, Input } from '@/components/ui/controls'
-import { Dropdown, ChoiceList, MenuChoice } from '@/components/ui/overlays'
-import { EmptyState } from '@/components/ui/states'
+import { Button } from '@/components/ui/controls'
+import { EmptyState, ErrorState, Loading } from '@/components/ui/states'
+import type { TrackerClient } from '@/lib/supabase'
 import { ApplicationArt } from './ApplicationArt'
-import { columns, examples, type Column } from './preview'
-import { cn } from '@/lib/utils'
+import { ApplicationEditor, type Editor } from './ApplicationEditor'
+import { Value } from './Fields'
+import { displayValue, fields, labels, webLink } from './model'
+import { useTracker } from './data'
 
-const statuses = ['All statuses', ...new Set(examples.map((row) => row['Interview status']))]
-const sortOptions = ['Newest first', 'Oldest first', 'Company A–Z']
-
-export function Applications() {
-  const [preview, setPreview] = useState(false)
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState('All statuses')
-  const [sort, setSort] = useState('Newest first')
-  const [visible, setVisible] = useState<readonly Column[]>(columns)
-  const rows = preview
-    ? examples.filter(
-        (row) =>
-          (status === 'All statuses' || row['Interview status'] === status) &&
-          visible.some((name) => row[name].toLowerCase().includes(query.trim().toLowerCase())),
-      )
-    : []
-  if (sort === 'Oldest first') rows.reverse()
-  if (sort === 'Company A–Z') rows.sort((a, b) => a.Company.localeCompare(b.Company))
-
-  function clear() {
-    setQuery('')
-    setStatus('All statuses')
-  }
-
+export function Applications({ client }: { client: TrackerClient }) {
+  const query = useTracker(client)
+  const [editor, edit] = useState<Editor>()
+  const [feedback, setFeedback] = useState('')
+  const { data } = query
+  if (!data)
+    return query.isError ? (
+      <ErrorState title="Applications unavailable" onRetry={() => query.refetch()}>
+        Check your connection and try again.
+      </ErrorState>
+    ) : (
+      <Loading>Loading applications…</Loading>
+    )
   return (
     <>
       <PageHeader title="Applications">
-        {preview ? (
-          <Button
-            onClick={() => {
-              setPreview(false)
-              clear()
-            }}
-          >
-            <X aria-hidden />
-            Exit preview
-          </Button>
-        ) : (
-          <Button
-            variant="primary"
-            disabled
-            title="Application entry will be available in the next update"
-            aria-label="Add application"
-          >
-            <Plus aria-hidden />
-            <span>
-              Add <span className="hidden sm:inline">application</span>
-            </span>
-          </Button>
-        )}
+        <Button variant="primary" onClick={() => edit({})}>
+          <Plus aria-hidden />
+          Add application
+        </Button>
       </PageHeader>
-      {preview && (
-        <p role="status" className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-          <Eye size={16} aria-hidden />
-          Sample data only. Nothing here is saved.
+      {query.isError && (
+        <p role="alert">
+          Couldn’t refresh. <button onClick={() => query.refetch()}>Try again</button>
         </p>
       )}
-      <div
-        className={cn(
-          'mb-4 flex flex-wrap items-center gap-2 max-sm:[&_button]:px-2',
-          !preview && 'max-lg:hidden',
-        )}
-      >
-        <div className="relative mr-auto w-full sm:w-64 lg:w-80">
-          <Search
-            size={17}
-            aria-hidden
-            className="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            className="pl-10"
-            aria-label="Search applications"
-            placeholder="Search applications…"
-            disabled={!preview}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        <Dropdown
-          title="Interview status"
-          trigger={
-            <Button
-              disabled={!preview}
-              className="max-sm:flex-1"
-              aria-label={status === 'All statuses' ? 'Filter' : `Filter (1) · ${status}`}
-            >
-              <ListFilter aria-hidden />
-              {status === 'All statuses' ? (
-                'Filter'
-              ) : (
-                <>
-                  <span className="hidden sm:inline">{status}</span>
-                  <span className="text-primary sm:hidden">Filter (1)</span>
-                </>
-              )}
-            </Button>
-          }
-        >
-          <ChoiceList options={statuses} value={status} onChange={setStatus} />
-        </Dropdown>
-        <Dropdown
-          title="Sort by"
-          trigger={
-            <Button disabled={!preview} className="max-sm:flex-1">
-              <ArrowDownUp aria-hidden /> Sort
-            </Button>
-          }
-        >
-          <ChoiceList options={sortOptions} value={sort} onChange={setSort} />
-        </Dropdown>
-        <Dropdown
-          title="Visible columns"
-          trigger={
-            <Button className="max-sm:flex-1">
-              <Columns3 aria-hidden />
-              Columns
-            </Button>
-          }
-        >
-          {columns.map((column) => (
-            <MenuChoice
-              key={column}
-              checked={visible.includes(column)}
-              disabled={column === 'Company'}
-              onSelect={(event) => event.preventDefault()}
-              onCheckedChange={(checked) =>
-                setVisible(
-                  checked
-                    ? columns.filter((name) => visible.includes(name) || name === column)
-                    : visible.filter((name) => name !== column),
-                )
-              }
-            >
-              {column}
-            </MenuChoice>
-          ))}
-        </Dropdown>
-      </div>
+      {feedback && (
+        <p role="status" className="mb-3 text-sm text-primary">
+          {feedback}
+        </p>
+      )}
       <div className="overflow-hidden rounded-xl border bg-card">
-        <div
-          className={cn(
-            'overflow-x-auto focus-visible:outline-offset-[-3px]',
-            !preview && 'max-lg:hidden',
-          )}
-          role="region"
-          aria-label="Application table"
-          tabIndex={0}
-        >
-          <table
-            aria-label={preview ? 'Sample applications' : 'Applications'}
-            className="application-table"
-          >
-            <thead>
-              <tr>
-                {visible.map((name) => (
-                  <th key={name} scope="col">
-                    {name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.Company}>
-                  {visible.map((column) => (
-                    <td key={column}>
-                      {column === 'Interview status' ? (
-                        <span className="status-badge" data-status={row[column]}>
-                          {row[column]}
-                        </span>
-                      ) : (
-                        row[column]
-                      )}
-                    </td>
+        {data.rows.length ? (
+          <div className="overflow-auto">
+            <table className="application-table" aria-label="Applications">
+              <thead>
+                <tr>
+                  {fields.map((key) => (
+                    <th key={key}>{labels[key]}</th>
                   ))}
+                  <th>Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {!preview ? (
+              </thead>
+              <tbody>
+                {data.rows.map((row) => (
+                  <tr key={row.id}>
+                    {fields.map((key) => {
+                      const value = displayValue(row, key, data)
+                      const link = key === 'website' && webLink(value)
+                      return (
+                        <td key={key} className="max-w-60 truncate">
+                          {link ? (
+                            <a
+                              href={link}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-primary underline"
+                            >
+                              {value}
+                            </a>
+                          ) : (
+                            <Value field={key} value={value} />
+                          )}
+                        </td>
+                      )
+                    })}
+                    <td>
+                      <Button aria-label={'Edit ' + row.company} onClick={() => edit({ row })}>
+                        <Pencil />
+                      </Button>
+                      <Button
+                        aria-label={'Delete ' + row.company}
+                        onClick={() => edit({ row, remove: true })}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
           <EmptyState
             title="No applications yet"
             art={<ApplicationArt />}
-            action={
-              <Button onClick={() => setPreview(true)} variant="primary" className="px-4">
-                <Eye aria-hidden />
-                Preview sample data
-              </Button>
-            }
+            action={<Button onClick={() => edit({})}>Log your first application</Button>}
           >
-            Application entry is coming in the next update. Explore the table with sample
-            applications.
+            Start with a company and position. You can fill in the rest later.
           </EmptyState>
-        ) : (
-          !rows.length && (
-            <EmptyState
-              title="No matching applications"
-              art={<Search aria-hidden size={32} />}
-              action={<Button onClick={clear}>Clear search and filters</Button>}
-            >
-              Try a different search or interview status.
-            </EmptyState>
-          )
         )}
       </div>
+      {editor && (
+        <ApplicationEditor
+          client={client}
+          catalog={data}
+          editor={editor}
+          close={(message) => {
+            edit(undefined)
+            setFeedback(message ?? '')
+          }}
+        />
+      )}
     </>
   )
 }

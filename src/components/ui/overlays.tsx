@@ -8,15 +8,33 @@ import { Button } from './controls'
 
 type PopupProps = { trigger: ReactElement; title: string; children: ReactNode }
 
-export function Dialog({ trigger, title, children }: PopupProps) {
+export function Dialog({
+  trigger,
+  title,
+  children,
+  onClose,
+  className,
+}: Omit<PopupProps, 'trigger'> & {
+  trigger?: ReactElement
+  onClose?: () => void
+  className?: string
+}) {
   return (
-    <DialogPrimitive.Root>
-      <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>
+    <DialogPrimitive.Root
+      open={trigger ? undefined : true}
+      onOpenChange={(open) => {
+        if (!open) onClose?.()
+      }}
+    >
+      {trigger && <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>}
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[min(28rem,calc(100%-2rem))] -translate-1/2 overflow-y-auto rounded-xl border bg-card p-6 text-foreground shadow-xl"
+          className={cn(
+            'fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[min(28rem,calc(100%-2rem))] -translate-1/2 overflow-y-auto rounded-xl border bg-card p-6 text-foreground shadow-xl',
+            className,
+          )}
         >
           <div className="mb-6 flex items-center justify-between">
             <DialogPrimitive.Title className="text-xl font-semibold tracking-tight">

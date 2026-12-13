@@ -3,8 +3,10 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import Workspace from '@/components/layout/Workspace'
 
-function openWorkspace() {
-  return render(<Workspace email="owner@example.test" onSignOut={vi.fn()} />)
+import { fixture } from './tracker'
+import { localDate, displayDate, schema, webLink } from '@/features/applications/model'
+function openWorkspace(client = fixture().client) {
+  return render(<Workspace client={client} email="owner@example.test" onSignOut={vi.fn()} />)
 }
 
 afterEach(() => {
@@ -25,7 +27,7 @@ test('navigates between the two views and supports direct analytics links', asyn
     'page',
   )
   expect(screen.getByRole('button', { name: 'Add application' }).hasAttribute('disabled')).toBe(
-    true,
+    false,
   )
 })
 
@@ -46,33 +48,67 @@ test('theme choice persists on this browser and settings have an accessible titl
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-test('keyboard menus filter sample rows and toggle table columns', async () => {
-  openWorkspace()
-  fireEvent.click(screen.getByRole('button', { name: 'Preview sample data' }))
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Filter' }), { key: 'Enter' })
-  fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Interview' }))
-  screen.getByText('Fieldwork')
-  expect(screen.queryByText('Northstar')).toBeNull()
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Columns' }), { key: 'Enter' })
-  fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Salary' }))
-  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
-  expect(screen.queryByRole('columnheader', { name: 'Salary' })).toBeNull()
-  screen.getByRole('columnheader', { name: 'Company' })
-})
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const change = (name: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(name), { target: { value } })
+async function create() {
+  await screen.findByText('No applications yet')
+  click('Add application')
+  change('Company', 'Northstar')
+  change('Position', 'Writer')
+  click('Save')
+}
 
-test('sample rows are opt-in and searching them does not save them', () => {
-  const view = openWorkspace()
-  expect(screen.queryByText('Northstar')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Preview sample data' }))
-  screen.getByText('Northstar')
-  const search = screen.getByRole('searchbox')
-  fireEvent.change(search, { target: { value: 'nothing matches' } })
-  screen.getByText('No matching applications')
-  fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }))
-  screen.getByText('Northstar')
-  fireEvent.click(screen.getByRole('button', { name: 'Exit preview' }))
-  expect(screen.queryByText('Northstar')).toBeNull()
+test('preserves failed drafts, saves defaults, reloads, edits and confirms deletion', async () => {
+  const { client, api } = fixture()
+  const view = openWorkspace(client)
+  api.fail = true
+  await create()
+  await screen.findByRole('alert')
+  expect(screen.getByDisplayValue('Northstar')).toBeTruthy()
+  api.fail = false
+  click('Save')
+  await screen.findByText('Application added')
+  expect(api.db.applications[0]).toMatchObject({
+    status_id: 's0',
+    date_applied: localDate(),
+    salary: null,
+  })
   view.unmount()
-  openWorkspace()
-  screen.getByText('No applications yet')
+  openWorkspace(client)
+  await screen.findByText('Northstar')
+  click('Edit Northstar')
+  change('Company', 'Fern')
+  change('Position', 'Editor')
+  change('Interview status', 's1')
+  change('Date applied', '2026-02-03')
+  change('Salary', '0')
+  change('Website', 'https://example.test')
+  change('Notes', 'one\ntwo')
+  change('Resume file name', 'Editor.pdf')
+  click('Save')
+  await screen.findByText('Application updated')
+  screen.getByText('03/02/2026')
+  expect(api.db.applications[0]).toMatchObject({
+    salary: 0,
+    notes: 'one\ntwo',
+    resume_id: api.db.dropdown_options[0]?.id,
+  })
+  expect(api.db.status_history.map((h) => h.status_id)).toEqual(['s0', 's1'])
+  click('Delete Fern')
+  click('Cancel')
+  expect(api.db.applications).toHaveLength(1)
+  click('Delete Fern')
+  click('Delete')
+  await screen.findByText('No applications yet')
+  expect(api.db.applications).toHaveLength(0)
+})
+test('validates salary, dates, links and local calendar days', () => {
+  expect(localDate(new Date(2026, 0, 2, 0, 1))).toBe('2026-01-02')
+  expect(displayDate('2026-01-02')).toBe('02/01/2026')
+  for (const value of ['-1', 'NaN', 'Infinity'])
+    expect(schema.shape.salary.safeParse(value).success).toBe(false)
+  expect(schema.shape.date_applied.safeParse('2026-02-29').success).toBe(false)
+  expect(webLink('javascript:alert(1)')).toBeUndefined()
+  expect(webLink('https://example.test')).toBe('https://example.test/')
 })

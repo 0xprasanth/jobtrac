@@ -26,6 +26,7 @@ function setup() {
     if (path.endsWith('/rpc/ensure_default_statuses') || path.includes('/logout?scope=local')) {
       return new Response(null, { status: 204 })
     }
+    if (path.includes('/rest/v1/')) return Response.json([])
     throw Error('Unexpected request')
   })
   const client = createClient<Database>('https://example.supabase.co', 'test-key', {

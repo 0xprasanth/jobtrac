@@ -75,7 +75,12 @@ export function PrivateTracker({ client }: { client: TrackerClient }) {
           </AuthLayout>
         }
       >
-        <Workspace email={access.email} onSignOut={signOut} logoutError={logoutError} />
+        <Workspace
+          client={client}
+          email={access.email}
+          onSignOut={signOut}
+          logoutError={logoutError}
+        />
       </Suspense>
     )
   }

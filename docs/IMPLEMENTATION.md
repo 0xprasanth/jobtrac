@@ -2,7 +2,7 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0–3 are implemented. [Phase 4](#phase-4) connects the Applications view to Supabase and enables entry, editing and deletion. The Phase 2 live two-device check still requires the owner's private login.
+**Resume here** — Phases 0–4 are implemented. Continue with [Phase 5](#phase-5). The Phase 2 live two-device check still requires the owner’s private login.
 
 ## Progress
 
@@ -12,7 +12,7 @@ Build a private job application tracker at your own pace. Pick a phase whose dep
 | [1](#phase-1)   | Database architecture                             | 0        | Complete    |
 | [2](#phase-2)   | Authentication                                    | 1        | Implemented |
 | [3](#phase-3)   | Application layout and design system              | 0        | Complete    |
-| [4](#phase-4)   | Application CRUD · first usable MVP               | 2, 3     | Pending     |
+| [4](#phase-4)   | Application CRUD · first usable MVP               | Complete | Pending     |
 | [5](#phase-5)   | Interactive data table                            | 4        | Pending     |
 | [6](#phase-6)   | Custom columns and dropdowns                      | 5        | Pending     |
 | [7](#phase-7)   | Mobile experience · complete personal tracker     | 4, 6     | Pending     |
@@ -113,7 +113,7 @@ Suggested commit — `feat(auth): implement private authentication and session m
 
 - [x] Navigate the primary views on desktop and mobile. Check both themes, keyboard focus and readable contrast.
 
-Verified navigation, keyboard menus, settings, theme persistence and sign-out at 320, 375, 800 and 1360 pixels in Chrome with simulated authentication. The [table preview](../README.md#explore-the-workspace) uses fictional rows. Application entry stays disabled until Phase 4.
+Verified navigation, keyboard menus, settings, theme persistence and sign-out at 320, 375, 800 and 1360 pixels in Chrome with simulated authentication. Phase 4 replaces the fictional preview with the owner’s records.
 
 Suggested commit — `feat(ui): establish design system and responsive application shell`
 
@@ -121,9 +121,9 @@ Suggested commit — `feat(ui): establish design system and responsive applicati
 
 ### Application CRUD
 
-- [ ] Add TanStack Query for reads and mutations, React Hook Form for editing and Zod for validation.
-- [ ] Build a basic table and shared create and edit form. Add delete confirmation, save feedback and error recovery.
-- [ ] Support all eight initial columns with the defaults below.
+- [x] Add TanStack Query for reads and mutations, React Hook Form for editing and Zod for validation.
+- [x] Build a basic table and shared create and edit form. Add delete confirmation, save feedback and error recovery.
+- [x] Support all eight initial columns with the defaults below.
 
 | Field            | Input and behaviour                                                                      |
 | ---------------- | ---------------------------------------------------------------------------------------- |
@@ -138,10 +138,12 @@ Suggested commit — `feat(ui): establish design system and responsive applicati
 
 **Verify**
 
-- [ ] Create an entry with company and position alone. Reload it on another device and check the date and status defaults.
-- [ ] Edit all fields, confirm status history changes and delete a test entry. Simulate a failed save and verify the form retains its input.
+- [x] Create an entry with company and position alone. Reload it on another device and check the date and status defaults.
+- [x] Edit all fields, confirm status history changes and delete a test entry. Simulate a failed save and verify the form retains its input.
 
 **Checkpoint** — The tracker can now store real applications.
+
+Verified with two isolated Chrome profiles sharing a simulated Supabase API. Vitest covers failed saves, editing and deletion. The disposable PostgreSQL tests verify the history trigger.
 
 Suggested commit — `feat(applications): implement application CRUD and validation`
 

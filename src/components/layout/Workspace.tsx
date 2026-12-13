@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { TrackerClient } from '@/lib/supabase'
+import { useState, useSyncExternalStore } from 'react'
 import { BriefcaseBusiness, ChartNoAxesCombined, ChevronDown, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/controls'
 import { Dropdown, MenuItem } from '@/components/ui/overlays'
@@ -13,14 +15,25 @@ function subscribe(navigate: () => void) {
 }
 
 export default function Workspace({
+  client,
   email,
   onSignOut,
   logoutError,
 }: {
+  client: TrackerClient
   email: string
   onSignOut: () => void
   logoutError?: boolean
 }) {
+  const [cache] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { retry: 1, networkMode: 'always' },
+          mutations: { networkMode: 'always' },
+        },
+      }),
+  )
   const analytics = useSyncExternalStore(
     subscribe,
     () => location.hash === '#analytics',
@@ -89,7 +102,9 @@ export default function Workspace({
             Sign-out failed. Please try again.
           </p>
         )}
-        {analytics ? <Analytics /> : <Applications />}
+        <QueryClientProvider client={cache}>
+          {analytics ? <Analytics /> : <Applications client={client} />}
+        </QueryClientProvider>
       </main>
     </>
   )

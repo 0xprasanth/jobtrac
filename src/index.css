@@ -180,3 +180,6 @@ header :focus-visible {
 .auth-action {
   @apply min-h-[52px] w-full rounded-lg bg-primary font-semibold text-primary-foreground transition-colors hover:bg-primary/90;
 }
+.field-control {
+  @apply min-h-10 w-full min-w-0 rounded-md border bg-card px-2 text-base md:text-sm;
+}
