@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Moon, Settings2, Sun } from 'lucide-react'
+import type { TrackerClient } from '@/lib/supabase'
+import { BackupButton } from './ExportControls'
+import { currencies, defaultLayout, usePreferences } from './preferences'
 import { Button } from '@/components/ui/controls'
 import { Dialog } from '@/components/ui/overlays'
 import { readAppearance, saveAppearance, type Appearance } from './appearance'
@@ -40,7 +43,9 @@ function Options<T extends string>({
   )
 }
 
-export function Settings() {
+const currencyNames = new Intl.DisplayNames(['en'], { type: 'currency' })
+export function Settings({ client }: { client: TrackerClient }) {
+  const { preferences, setPreferences } = usePreferences()
   const [appearance, setAppearance] = useState(readAppearance)
   function update(change: Partial<Appearance>) {
     const next = { ...appearance, ...change }
@@ -80,7 +85,35 @@ export function Settings() {
           value={appearance.spacing}
           onChange={(spacing) => update({ spacing })}
         />
-        <p className="text-sm text-muted-foreground">Changes apply immediately in this browser.</p>
+        <label className="grid gap-2 text-sm font-medium">
+          Salary currency
+          <select
+            className="field-control"
+            value={preferences.currency}
+            onChange={(e) => {
+              const currency = e.target.value
+              setPreferences((p) => ({ ...p, currency }))
+            }}
+          >
+            {currencies.map((code) => (
+              <option key={code} value={code}>
+                {code} · {currencyNames.of(code)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Only the display changes. Salary amounts stay the same.
+        </p>
+        <div className="my-5 flex flex-wrap items-center justify-between gap-3 border-y py-4">
+          <p className="max-w-52 text-sm text-muted-foreground">
+            Column widths, visibility and sorting stay in this browser.
+          </p>
+          <Button onClick={() => setPreferences((p) => ({ ...p, ...defaultLayout }))}>
+            Reset table layout
+          </Button>
+        </div>
+        <BackupButton client={client} appearance={appearance} />
       </Dialog>
     </>
   )

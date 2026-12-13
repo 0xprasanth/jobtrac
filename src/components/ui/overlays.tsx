@@ -59,7 +59,7 @@ export function Dialog({
 
 export function Dropdown({ title, trigger, children }: PopupProps) {
   return (
-    <Menu.Root>
+    <Menu.Root modal={false}>
       <Menu.Trigger asChild>{trigger}</Menu.Trigger>
       <Menu.Portal>
         <Menu.Content
@@ -90,28 +90,5 @@ export function MenuChoice({ children, ...props }: ComponentProps<typeof Menu.Ch
         <Check size={15} aria-hidden />
       </Menu.ItemIndicator>
     </Menu.CheckboxItem>
-  )
-}
-
-export function ChoiceList({
-  value,
-  options,
-  onChange,
-}: {
-  value: string
-  options: readonly string[]
-  onChange: (value: string) => void
-}) {
-  return (
-    <Menu.RadioGroup value={value} onValueChange={onChange}>
-      {options.map((option) => (
-        <Menu.RadioItem className="menu-option" key={option} value={option}>
-          {option}
-          <Menu.ItemIndicator className="ml-auto">
-            <Check size={15} aria-hidden />
-          </Menu.ItemIndicator>
-        </Menu.RadioItem>
-      ))}
-    </Menu.RadioGroup>
   )
 }

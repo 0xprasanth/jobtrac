@@ -6,7 +6,9 @@ import Workspace from '@/components/layout/Workspace'
 import { fixture } from './tracker'
 import { localDate, displayDate, schema, webLink } from '@/features/applications/model'
 function openWorkspace(client = fixture().client) {
-  return render(<Workspace client={client} email="owner@example.test" onSignOut={vi.fn()} />)
+  return render(
+    <Workspace userId="owner" client={client} email="owner@example.test" onSignOut={vi.fn()} />,
+  )
 }
 
 afterEach(() => {
@@ -51,7 +53,9 @@ test('theme choice persists on this browser and settings have an accessible titl
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const change = (name: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(name), { target: { value } })
+  fireEvent.change(screen.getByLabelText(name, { selector: 'input, textarea, select' }), {
+    target: { value },
+  })
 async function create() {
   await screen.findByText('No applications yet')
   click('Add application')
@@ -130,7 +134,7 @@ test('combines filters, sorting, inline editing, cancellation and rollback', asy
   const edit = (value: string, key: string) => {
     click('Edit Company for Northstar')
     change('Company', value)
-    fireEvent.keyDown(screen.getByLabelText('Company'), { key })
+    fireEvent.keyDown(screen.getByLabelText('Company', { selector: 'input' }), { key })
   }
   edit('Cancel me', 'Escape')
   expect(api.db.applications[0]?.company).toBe('Northstar')

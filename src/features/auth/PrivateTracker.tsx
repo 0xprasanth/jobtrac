@@ -6,7 +6,7 @@ import { AuthLayout } from './AuthLayout'
 
 const Workspace = lazy(() => import('@/components/layout/Workspace'))
 
-type Access = { state: 'checking' | 'failed' } | { state: 'ready'; email: string }
+type Access = { state: 'checking' | 'failed' } | { state: 'ready'; email: string; userId: string }
 
 export function PrivateTracker({ client }: { client: TrackerClient }) {
   const [access, setAccess] = useState<Access>({ state: 'checking' })
@@ -38,7 +38,7 @@ export function PrivateTracker({ client }: { client: TrackerClient }) {
         return
       }
       if (result.error) throw result.error
-      setAccess({ state: 'ready', email: user.email })
+      setAccess({ state: 'ready', email: user.email, userId: user.id })
     }
     prepare().catch(() => {
       if (!signal.aborted) setAccess({ state: 'failed' })
@@ -78,6 +78,7 @@ export function PrivateTracker({ client }: { client: TrackerClient }) {
         <Workspace
           client={client}
           email={access.email}
+          userId={access.userId}
           onSignOut={signOut}
           logoutError={logoutError}
         />

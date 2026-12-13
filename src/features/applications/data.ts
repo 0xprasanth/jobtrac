@@ -17,41 +17,42 @@ export async function pages<T>(
 }
 export type TrackerData = Catalog & { rows: Application[] }
 export function useTracker(client: TrackerClient) {
-  return useQuery({
-    queryKey: ['tracker'],
-    queryFn: async ({ signal }): Promise<TrackerData> => {
-      const [rows, options, columns] = await Promise.all([
-        pages((from, to) =>
-          client
-            .from('applications')
-            .select()
-            .order('created_at', { ascending: false })
-            .order('id')
-            .range(from, to)
-            .abortSignal(signal),
-        ),
-        pages((from, to) =>
-          client
-            .from('dropdown_options')
-            .select()
-            .order('display_order')
-            .order('id')
-            .range(from, to)
-            .abortSignal(signal),
-        ),
-        pages((from, to) =>
-          client
-            .from('column_definitions')
-            .select()
-            .order('display_order')
-            .order('id')
-            .range(from, to)
-            .abortSignal(signal),
-        ),
-      ])
-      return { rows, options, columns }
-    },
-  })
+  return useQuery({ queryKey: ['tracker'], queryFn: ({ signal }) => readTracker(client, signal) })
+}
+export async function readTracker(
+  client: TrackerClient,
+  signal: AbortSignal,
+): Promise<TrackerData> {
+  const [rows, options, columns] = await Promise.all([
+    pages((from, to) =>
+      client
+        .from('applications')
+        .select()
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to)
+        .abortSignal(signal),
+    ),
+    pages((from, to) =>
+      client
+        .from('dropdown_options')
+        .select()
+        .order('display_order')
+        .order('id')
+        .range(from, to)
+        .abortSignal(signal),
+    ),
+    pages((from, to) =>
+      client
+        .from('column_definitions')
+        .select()
+        .order('display_order')
+        .order('id')
+        .range(from, to)
+        .abortSignal(signal),
+    ),
+  ])
+  return { rows, options, columns }
 }
 
 async function resumeId(client: TrackerClient, options: Option[], name: string, row?: Application) {

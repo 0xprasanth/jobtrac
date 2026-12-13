@@ -18,16 +18,20 @@ import {
 } from './model'
 
 type Props = {
+  salary: Intl.NumberFormat
   row: Application
   field: Field
   data: Catalog
   save: (values: Draft, next: Application) => void
 }
-export function InlineCell({ row, field, data, save }: Props) {
+export function InlineCell({ row, field, data, save, salary }: Props) {
   const [input, setInput] = useState<string>()
   const [error, setError] = useState('')
   const button = useRef<HTMLButtonElement>(null)
-  const display = displayValue(row, field, data)
+  const display =
+    field === 'salary' && row.salary != null
+      ? salary.format(row.salary)
+      : displayValue(row, field, data)
   const link =
     (field === 'website' || column(field, data)?.field_type === 'url') && webLink(display)
   function finish(commit: boolean, focus = true) {

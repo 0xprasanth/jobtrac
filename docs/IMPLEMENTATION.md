@@ -2,7 +2,7 @@
 
 Build a private job application tracker at your own pace. Pick a phase whose dependencies are ready. Each phase ends with a working checkpoint and a suggested commit.
 
-**Resume here** — Phases 0–10 are implemented. Continue with [Phase 11](#phase-11). The Phase 2 live two-device check still requires the owner’s private login.
+**Resume here** — Phases 0–11 are implemented. Continue with [Phase 12](#phase-12). The Phase 2 live two-device check still requires the owner’s private login.
 
 ## Progress
 
@@ -19,7 +19,7 @@ Build a private job application tracker at your own pace. Pick a phase whose dep
 | [8](#phase-8)   | Dashboard and analytics                           | 5        | Complete    |
 | [9](#phase-9)   | Custom Sankey diagrams                            | 6, 8     | Complete    |
 | [10](#phase-10) | Interview progression Sankey · analytics complete | 9        | Complete    |
-| [11](#phase-11) | Data export and refinements                       | 7, 10    | Pending     |
+| [11](#phase-11) | Data export and refinements                       | 7, 10    | Complete    |
 | [12](#phase-12) | Testing and production deployment                 | 11       | Pending     |
 
 ### Working one phase at a time
@@ -265,15 +265,17 @@ Suggested commit — `feat(analytics): visualize interview progression and conve
 
 ### Data export and refinements
 
-- [ ] Export all or filtered applications as CSV with custom fields and readable dropdown labels.
-- [ ] Add a JSON backup covering applications, configuration, options and history.
-- [ ] Persist table layout preferences and a display currency, defaulting to INR.
-- [ ] Review loading and error states, keyboard accessibility, dark mode and mobile layouts. Remove unused dependencies and components.
+- [x] Export all or filtered applications as CSV with custom fields and readable dropdown labels.
+- [x] Add a JSON backup covering applications, configuration, options and history.
+- [x] Persist table layout preferences and a display currency, defaulting to INR.
+- [x] Review loading and error states, keyboard accessibility, dark mode and mobile layouts. Remove unused dependencies and components.
 
 **Verify**
 
-- [ ] Check exported values and row counts against source records, including multiline notes and quoted fields.
-- [ ] Confirm preferences survive reloads. Run the main workflows using only the keyboard.
+- [x] Check exported values and row counts against source records, including multiline notes and quoted fields.
+- [x] Confirm preferences survive reloads. Run the main workflows using only the keyboard.
+
+Chrome checks at 320, 375 and 1360 pixels used simulated Supabase responses. Keyboard checks covered entry, edit, delete, Analytics and downloads. Parsed CSV and JSON files matched eight records, one filtered match and 21 history events. Tests also cover account isolation for preferences and resetting the layout.
 
 Suggested commit — `feat(settings): add data exports and personal preferences`
 

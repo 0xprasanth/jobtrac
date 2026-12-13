@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { usePreferences } from '../settings/preferences'
 import { useMobile } from '@/lib/useMobile'
 import { ChevronDown } from 'lucide-react'
 import { Controller, useForm } from 'react-hook-form'
@@ -22,6 +23,7 @@ export function ApplicationEditor({
   client: TrackerClient
   close: (message?: string) => void
 }) {
+  const { preferences } = usePreferences()
   const mobile = useMobile()
   const [details, expand] = useState(false)
   const quick = mobile && !row && !details
@@ -95,7 +97,10 @@ export function ApplicationEditor({
                         (field === 'notes' || field === 'resume' ? 'sm:col-span-2' : '')
                       }
                     >
-                      <span className="font-medium">{fieldName(field, catalog)}</span>
+                      <span className="font-medium">
+                        {fieldName(field, catalog)}
+                        {field === 'salary' ? ' (' + preferences.currency + ')' : ''}
+                      </span>
                       <FieldInput
                         field={field}
                         row={row}

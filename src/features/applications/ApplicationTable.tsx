@@ -4,7 +4,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
-  type SortingState,
+  functionalUpdate,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, Columns3, ListFilter, Pencil, Search, Trash2 } from 'lucide-react'
 import type { TrackerClient } from '@/lib/supabase'
@@ -13,9 +13,11 @@ import { Dropdown, MenuChoice } from '@/components/ui/overlays'
 import { DateInput } from './Fields'
 import { useMobile } from '@/lib/useMobile'
 import { Cards } from './Cards'
-import { draft } from './model'
+import { usePreferences } from '../settings/preferences'
+import { CsvMenu } from '../settings/ExportControls'
 import { InlineCell } from './InlineCell'
 import {
+  draft,
   displayValue,
   activeFields,
   fieldName,
@@ -42,7 +44,7 @@ export function ApplicationTable({
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [filters, showFilters] = useState(false)
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'date_applied', desc: true }])
+  const { preferences, setPreferences, salary } = usePreferences()
   const save = useSave(client, data)
   const count = [status, from, to].filter(Boolean).length
   function clear() {
@@ -71,21 +73,48 @@ export function ApplicationTable({
         id: key,
         header: fieldName(key, data),
         accessorFn: (row) => sortValue(row, key, data),
-        size: key === 'salary' ? 112 : key === 'notes' ? 220 : 174,
+        maxSize: 1600,
+        size: key === 'salary' ? 154 : key === 'notes' ? 220 : 174,
         minSize: 104,
         enableHiding: key !== 'company',
       })),
     [data],
+  )
+  // TanStack treats a new sort array as a sort change, even on unrelated renders.
+  const sorting = useMemo(
+    () => preferences.sorting.filter((s) => columns.some((c) => c.id === s.id)),
+    [preferences.sorting, columns],
   )
   // eslint-disable-next-line react-hooks/incompatible-library -- Read TanStack's live getters only during render.
   const table = useReactTable({
     columns,
     data: filtered,
     getRowId: (row) => row.id,
-    state: { sorting },
-    onSortingChange: setSorting,
+    state: {
+      sorting,
+      columnVisibility: preferences.columnVisibility,
+      columnSizing: preferences.columnSizing,
+    },
+    onSortingChange: (next) =>
+      setPreferences((p) => ({ ...p, sorting: functionalUpdate(next, p.sorting) })),
+    onColumnVisibilityChange: (next) =>
+      setPreferences((p) => ({
+        ...p,
+        columnVisibility: functionalUpdate(next, p.columnVisibility),
+      })),
+    onColumnSizingChange: (next) =>
+      setPreferences((p) => ({
+        ...p,
+        columnSizing: Object.fromEntries(
+          Object.entries(functionalUpdate(next, p.columnSizing)).map(([id, size]) => [
+            id,
+            Math.max(104, Math.min(1600, size)),
+          ]),
+        ),
+      })),
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    autoResetPageIndex: false,
     columnResizeMode: 'onChange',
   })
   const rows = table.getRowModel().rows
@@ -136,6 +165,7 @@ export function ApplicationTable({
               ))}
           </Dropdown>
         )}
+        <CsvMenu data={data} visible={rows.map((r) => r.original)} disabled={save.isPending} />
       </div>
       {filters && (
         <div className="mb-4 grid items-end gap-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-[1fr_1fr_1fr_auto]">
@@ -208,6 +238,7 @@ export function ApplicationTable({
                   return (
                     <th
                       key={h.id}
+                      aria-label={h.column.columnDef.header as string}
                       style={{ width: h.getSize() }}
                       aria-sort={
                         direction === 'asc' ? 'ascending' : direction ? 'descending' : 'none'
@@ -225,6 +256,28 @@ export function ApplicationTable({
                         ) : null}
                       </button>
                       <div
+                        role="separator"
+                        tabIndex={0}
+                        aria-orientation="vertical"
+                        aria-label={'Resize ' + h.column.columnDef.header}
+                        aria-valuemin={104}
+                        aria-valuemax={1600}
+                        aria-valuenow={Math.round(h.getSize())}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            h.column.resetSize()
+                            return
+                          }
+                          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                          event.preventDefault()
+                          table.setColumnSizing((prev) => ({
+                            ...prev,
+                            [h.id]: Math.min(
+                              1600,
+                              Math.max(104, h.getSize() + (event.key === 'ArrowRight' ? 16 : -16)),
+                            ),
+                          }))
+                        }}
                         className="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none select-none hover:bg-primary/30"
                         onMouseDown={h.getResizeHandler()}
                         onTouchStart={h.getResizeHandler()}
@@ -243,6 +296,7 @@ export function ApplicationTable({
                     <td key={cell.id} data-entry>
                       <InlineCell
                         row={row}
+                        salary={salary}
                         data={data}
                         field={cell.column.id as Field}
                         save={(values, optimistic) => save.mutate({ row, values, optimistic })}

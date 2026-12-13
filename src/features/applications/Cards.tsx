@@ -1,4 +1,5 @@
 import { Trash2, Pencil } from 'lucide-react'
+import { usePreferences } from '../settings/preferences'
 import { Button } from '@/components/ui/controls'
 import type { Editor } from './ApplicationEditor'
 import { displayDate, choices, type Application, type Catalog } from './model'
@@ -16,6 +17,7 @@ export function Cards({
   changeStatus: (row: Application, id: string) => void
   busy: boolean
 }) {
+  const { salary } = usePreferences()
   return (
     <ul className="space-y-3">
       {rows.map((row) => (
@@ -24,6 +26,9 @@ export function Cards({
             <button className="min-w-0 grow text-left wrap-anywhere" onClick={() => edit({ row })}>
               <span className="block text-lg font-semibold tracking-tight">{row.company}</span>
               <span className="block text-sm text-muted-foreground">{row.position}</span>
+              {row.salary != null && (
+                <span className="text-sm tabular-nums">{salary.format(row.salary)}</span>
+              )}
             </button>
             <Button
               variant="ghost"

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/controls'
 import { Dropdown, MenuItem } from '@/components/ui/overlays'
 import { Analytics } from '@/features/analytics/Analytics'
 import { Applications } from '@/features/applications/Applications'
+import { PreferencesContext, useWorkspacePreferences } from '@/features/settings/preferences'
 import { Settings } from '@/features/settings/Settings'
 import { Brand } from './Brand'
 
@@ -17,14 +18,17 @@ function subscribe(navigate: () => void) {
 export default function Workspace({
   client,
   email,
+  userId,
   onSignOut,
   logoutError,
 }: {
   client: TrackerClient
   email: string
+  userId: string
   onSignOut: () => void
   logoutError?: boolean
 }) {
+  const preferences = useWorkspacePreferences(userId)
   const [cache] = useState(
     () =>
       new QueryClient({
@@ -40,7 +44,7 @@ export default function Workspace({
     () => false,
   )
   return (
-    <>
+    <PreferencesContext value={preferences}>
       <a
         href="#content"
         onClick={(event) => {
@@ -68,7 +72,7 @@ export default function Workspace({
             </a>
           </nav>
           <div className="ml-auto flex h-15 items-center">
-            <Settings />
+            <Settings client={client} />
             <div className="mx-2 h-5 w-px bg-white/20 lg:mx-4" />
             <Dropdown
               title={email}
@@ -106,6 +110,6 @@ export default function Workspace({
           {analytics ? <Analytics client={client} /> : <Applications client={client} />}
         </QueryClientProvider>
       </main>
-    </>
+    </PreferencesContext>
   )
 }

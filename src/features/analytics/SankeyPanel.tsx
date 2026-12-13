@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/controls'
 import type { Application, Catalog } from '../applications/model'
 import { aggregate, defaults, dimensions, type Axis, type Period } from './flows'
+import { usePreferences } from '../settings/preferences'
 import { FlowChart } from './FlowChart'
 import type { Group } from './metrics'
 import { progression, type Transition } from './progression'
@@ -100,7 +101,18 @@ function HistoryFlow({ rows, catalog, inspect, history }: Props & { history: Tra
 }
 
 function CustomFlow({ rows, catalog, inspect, selected, set }: Props) {
-  const choices = useMemo(() => dimensions(catalog), [catalog])
+  const {
+    preferences: { currency },
+  } = usePreferences()
+  const choices = useMemo(
+    () =>
+      dimensions(catalog).map((choice) =>
+        choice.field === 'salary'
+          ? { ...choice, title: choice.title + ' (' + currency + ')' }
+          : choice,
+      ),
+    [catalog, currency],
+  )
 
   const axes = useMemo(
     () =>

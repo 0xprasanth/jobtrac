@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/ui/states'
 import type { TrackerClient } from '@/lib/supabase'
 import { ApplicationArt } from './ApplicationArt'
 import { ApplicationEditor, type Editor } from './ApplicationEditor'
+import { CsvMenu } from '../settings/ExportControls'
 import { ColumnSettings } from '@/features/columns/ColumnSettings'
 import { ApplicationTable } from './ApplicationTable'
 import { useTracker } from './data'
@@ -56,9 +57,12 @@ export function Applications({ client }: { client: TrackerClient }) {
             title="No applications yet"
             art={<ApplicationArt />}
             action={
-              <Button className="max-md:hidden" onClick={() => edit({})}>
-                Log your first application
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <CsvMenu data={data} visible={[]} disabled={false} />
+                <Button className="max-md:hidden" onClick={() => edit({})}>
+                  Log your first application
+                </Button>
+              </div>
             }
           >
             Start with a company and position. You can fill in the rest later.
