@@ -31,6 +31,14 @@ export function Dialog({
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          onEscapeKeyDown={(event) => {
+            // Radix handles Escape before the focused control receives it.
+            if (
+              event.target instanceof Element &&
+              event.target.matches('[role="combobox"][aria-expanded="true"]')
+            )
+              event.preventDefault()
+          }}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[min(28rem,calc(100%-2rem))] -translate-1/2 overflow-y-auto rounded-xl border bg-card p-6 text-foreground shadow-xl',
             className,

@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react'
-import { ArrowUpRight, Check, X } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, X } from 'lucide-react'
+import { CopyUrl } from './CopyUrl'
 import { FieldInput, Value } from './Fields'
 import {
   draft,
   displayValue,
   fieldName,
   column,
+  customValues,
+  choices,
   isCustom,
   encodeCustom,
   readDraft,
@@ -32,15 +35,16 @@ export function InlineCell({ row, field, data, save, salary }: Props) {
     field === 'salary' && row.salary != null
       ? salary.format(row.salary)
       : displayValue(row, field, data)
-  const link =
-    (field === 'website' || column(field, data)?.field_type === 'url') && webLink(display)
-  function finish(commit: boolean, focus = true) {
+  const custom = column(field, data)
+  const link = (field === 'website' || custom?.field_type === 'url') && webLink(display)
+  const label = fieldName(field, data) + ' for ' + row.company
+  function finish(nextInput?: string, focus = true) {
     const initial = draft(data, row)
-    if (commit && input !== undefined && readDraft(initial, field) !== input) {
+    if (nextInput !== undefined && readDraft(initial, field) !== nextInput) {
       const result = validation(data).safeParse(
         isCustom(field)
-          ? { ...initial, custom: { ...initial.custom, [field.slice(7)]: input } }
-          : { ...initial, [field]: input },
+          ? { ...initial, custom: { ...initial.custom, [field.slice(7)]: nextInput } }
+          : { ...initial, [field]: nextInput },
       )
       if (!result.success) {
         setError(result.error.issues[0]?.message ?? 'Invalid value')
@@ -61,20 +65,47 @@ export function InlineCell({ row, field, data, save, salary }: Props) {
     if (focus) requestAnimationFrame(() => button.current?.focus())
     return true
   }
+  const validationError = error && (
+    <span role="alert" className="whitespace-normal text-destructive">
+      {error}
+    </span>
+  )
+  if (field === 'status_id' || custom?.field_type === 'dropdown') {
+    const selected = custom ? String(customValues(row)[custom.id] ?? '') : row.status_id
+    return (
+      <>
+        <div className="inline-dropdown" title={display}>
+          <span aria-hidden className="truncate">
+            <Value field={field} value={display} row={row} catalog={data} />
+          </span>
+          <ChevronDown aria-hidden size={15} className="shrink-0 text-muted-foreground" />
+          <FieldInput
+            field={field}
+            label={label}
+            value={selected}
+            onChange={(next) => finish(next, false)}
+            catalog={data}
+            row={row}
+          />
+        </div>
+        {validationError}
+      </>
+    )
+  }
   if (input !== undefined)
     return (
       <div
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) finish(true, false)
+          if (!event.currentTarget.contains(event.relatedTarget)) finish(input, false)
         }}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
-            finish(false)
+            finish()
           }
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault()
-            finish(true)
+            finish(input)
           }
           if (event.key === 'Tab') {
             const cell = event.currentTarget.closest('td')
@@ -84,11 +115,11 @@ export function InlineCell({ row, field, data, save, salary }: Props) {
             const target = cell && cells[cells.indexOf(cell) + (event.shiftKey ? -1 : 1)]
             if (target) {
               event.preventDefault()
-              if (finish(true, false))
+              if (finish(input, false))
                 requestAnimationFrame(() =>
-                  target.querySelector<HTMLButtonElement>('button')?.focus(),
+                  target.querySelector<HTMLElement>('button, select')?.focus(),
                 )
-            } else finish(true, false)
+            } else finish(input, false)
           }
         }}
       >
@@ -98,51 +129,56 @@ export function InlineCell({ row, field, data, save, salary }: Props) {
               node.querySelector<HTMLElement>('input,textarea,select')?.focus()
           }}
         >
-          <FieldInput field={field} value={input} onChange={setInput} catalog={data} row={row} />
+          <FieldInput
+            field={field}
+            value={input}
+            onChange={setInput}
+            onPick={finish}
+            catalog={data}
+            row={row}
+          />
         </div>
-        {error && (
-          <span role="alert" className="whitespace-normal text-destructive">
-            {error}
-          </span>
+        {validationError}
+        {field !== 'resume' && (
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              aria-label="Cancel cell edit"
+              className="rounded p-1 hover:bg-muted"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => finish()}
+            >
+              <X size={15} />
+            </button>
+            <button
+              aria-label="Save cell"
+              className="rounded bg-primary p-1 text-primary-foreground"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => finish(input)}
+            >
+              <Check size={15} />
+            </button>
+          </div>
         )}
-        <div className="flex justify-end gap-2 pt-1">
-          <button
-            aria-label="Cancel cell edit"
-            className="rounded p-1 hover:bg-muted"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => finish(false)}
-          >
-            <X size={15} />
-          </button>
-          <button
-            aria-label="Save cell"
-            className="rounded bg-primary p-1 text-primary-foreground"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => finish(true)}
-          >
-            <Check size={15} />
-          </button>
-        </div>
       </div>
     )
   return (
-    <div className="flex items-center">
+    <div className="group/url flex items-center">
       <button
         ref={button}
         type="button"
-        aria-label={
-          'Edit ' +
-          fieldName(field, data) +
-          ' for ' +
-          row.company +
-          (field !== 'company' && display ? ' · ' + display : '')
-        }
-        className="min-h-8 min-w-0 grow truncate rounded px-2 text-left hover:bg-muted"
+        aria-label={'Edit ' + label + (field !== 'company' && display ? ' · ' + display : '')}
+        className="flex min-h-8 min-w-0 grow items-center justify-between gap-1 rounded px-2 text-left hover:bg-muted"
         title={display}
         onClick={() => setInput(readDraft(draft(data, row), field))}
       >
-        <Value field={field} value={display} row={row} catalog={data} />
+        <span className="truncate">
+          <Value field={field} value={display} row={row} catalog={data} />
+        </span>
+        {field === 'resume' && choices(data.options, 'resume', row.resume_id).length > 0 && (
+          <ChevronDown aria-hidden size={15} className="shrink-0 text-muted-foreground" />
+        )}
       </button>
+      {link && <CopyUrl url={display} />}
       {link && (
         <a
           className="text-primary"

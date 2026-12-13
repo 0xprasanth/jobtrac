@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   getCoreRowModel,
   getSortedRowModel,
@@ -6,10 +6,22 @@ import {
   type ColumnDef,
   functionalUpdate,
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, Columns3, ListFilter, Pencil, Search, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Columns3,
+  ListFilter,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react'
 import type { TrackerClient } from '@/lib/supabase'
 import { Button, Input } from '@/components/ui/controls'
 import { Dropdown, MenuChoice } from '@/components/ui/overlays'
+import { EmptyState } from '@/components/ui/states'
+import { ApplicationArt } from './ApplicationArt'
+import { NewApplicationRow } from './NewApplicationRow'
 import { DateInput } from './Fields'
 import { useMobile } from '@/lib/useMobile'
 import { Cards } from './Cards'
@@ -33,10 +45,12 @@ export function ApplicationTable({
   data,
   client,
   edit,
+  onFeedback,
 }: {
   data: TrackerData
   client: TrackerClient
   edit: (editor: Editor) => void
+  onFeedback: (message: string) => void
 }) {
   const mobile = useMobile()
   const [search, setSearch] = useState('')
@@ -46,6 +60,19 @@ export function ApplicationTable({
   const [filters, showFilters] = useState(false)
   const { preferences, setPreferences, salary } = usePreferences()
   const save = useSave(client, data)
+  const create = useSave(client, data)
+  const [adding, setAdding] = useState(false)
+  const addButton = useRef<HTMLButtonElement>(null)
+  function startRow() {
+    onFeedback('')
+    setAdding(true)
+  }
+  function closeRow(message = '') {
+    setAdding(false)
+    create.reset()
+    onFeedback(message)
+    requestAnimationFrame(() => addButton.current?.focus())
+  }
   const count = [status, from, to].filter(Boolean).length
   function clear() {
     setSearch('')
@@ -92,7 +119,9 @@ export function ApplicationTable({
     getRowId: (row) => row.id,
     state: {
       sorting,
-      columnVisibility: preferences.columnVisibility,
+      columnVisibility: adding
+        ? { ...preferences.columnVisibility, position: true }
+        : preferences.columnVisibility,
       columnSizing: preferences.columnSizing,
     },
     onSortingChange: (next) =>
@@ -118,6 +147,29 @@ export function ApplicationTable({
     columnResizeMode: 'onChange',
   })
   const rows = table.getRowModel().rows
+  const addRow = !mobile && !adding && (
+    <Button ref={addButton} variant="ghost" className="text-primary" onClick={startRow}>
+      <Plus aria-hidden />
+      Add row
+    </Button>
+  )
+  if (!data.rows.length && !adding)
+    return (
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <EmptyState
+          title="No applications yet"
+          art={<ApplicationArt />}
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <CsvMenu data={data} visible={[]} disabled={false} />
+              {addRow}
+            </div>
+          }
+        >
+          Start with a company and position. You can fill in the rest later.
+        </EmptyState>
+      </div>
+    )
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -143,7 +195,7 @@ export function ApplicationTable({
           <Dropdown
             title="Visible columns"
             trigger={
-              <Button>
+              <Button disabled={adding}>
                 <Columns3 />
                 Columns
               </Button>
@@ -210,7 +262,7 @@ export function ApplicationTable({
           Couldn’t save that edit. Check your connection and try again.
         </p>
       )}
-      {mobile ? (
+      {mobile && !adding ? (
         <Cards
           rows={rows.map((r) => r.original)}
           data={data}
@@ -225,109 +277,133 @@ export function ApplicationTable({
           }
         />
       ) : (
-        <div className="max-h-[65dvh] overflow-auto rounded-xl border bg-card">
-          <table
-            aria-label="Applications"
-            className="application-table"
-            style={{ width: table.getTotalSize() + 98 }}
-          >
-            <thead>
-              <tr>
-                {table.getFlatHeaders().map((h) => {
-                  const direction = h.column.getIsSorted()
-                  return (
-                    <th
-                      key={h.id}
-                      aria-label={h.column.columnDef.header as string}
-                      style={{ width: h.getSize() }}
-                      aria-sort={
-                        direction === 'asc' ? 'ascending' : direction ? 'descending' : 'none'
-                      }
-                    >
-                      <button
-                        className="flex w-full items-center gap-1"
-                        onClick={h.column.getToggleSortingHandler()}
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <div className="max-h-[65dvh] overflow-auto scroll-pr-28">
+            <table
+              aria-label="Applications"
+              className="application-table"
+              style={{ width: table.getTotalSize() + 98 }}
+            >
+              <thead>
+                <tr>
+                  {table.getFlatHeaders().map((h) => {
+                    const direction = h.column.getIsSorted()
+                    return (
+                      <th
+                        key={h.id}
+                        aria-label={h.column.columnDef.header as string}
+                        style={{ width: h.getSize() }}
+                        aria-sort={
+                          direction === 'asc' ? 'ascending' : direction ? 'descending' : 'none'
+                        }
                       >
-                        <span className="truncate">{h.column.columnDef.header as string}</span>
-                        {direction === 'asc' ? (
-                          <ArrowUp size={14} />
-                        ) : direction ? (
-                          <ArrowDown size={14} />
-                        ) : null}
-                      </button>
-                      <div
-                        role="separator"
-                        tabIndex={0}
-                        aria-orientation="vertical"
-                        aria-label={'Resize ' + h.column.columnDef.header}
-                        aria-valuemin={104}
-                        aria-valuemax={1600}
-                        aria-valuenow={Math.round(h.getSize())}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter') {
-                            h.column.resetSize()
-                            return
-                          }
-                          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-                          event.preventDefault()
-                          table.setColumnSizing((prev) => ({
-                            ...prev,
-                            [h.id]: Math.min(
-                              1600,
-                              Math.max(104, h.getSize() + (event.key === 'ArrowRight' ? 16 : -16)),
-                            ),
-                          }))
-                        }}
-                        className="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none select-none hover:bg-primary/30"
-                        onMouseDown={h.getResizeHandler()}
-                        onTouchStart={h.getResizeHandler()}
-                        onDoubleClick={() => h.column.resetSize()}
-                      />
-                    </th>
-                  )
-                })}
-                <th className="right-0">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ original: row, getVisibleCells }) => (
-                <tr key={row.id}>
-                  {getVisibleCells().map((cell) => (
-                    <td key={cell.id} data-entry>
-                      <InlineCell
-                        row={row}
-                        salary={salary}
-                        data={data}
-                        field={cell.column.id as Field}
-                        save={(values, optimistic) => save.mutate({ row, values, optimistic })}
-                      />
-                    </td>
-                  ))}
-                  <td className="sticky right-0 border-l bg-card">
-                    <Button
-                      variant="ghost"
-                      className="px-2"
-                      aria-label={'Edit ' + row.company}
-                      onClick={() => edit({ row })}
-                    >
-                      <Pencil />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="px-2 text-destructive"
-                      aria-label={'Delete ' + row.company}
-                      onClick={() => edit({ row, remove: true })}
-                    >
-                      <Trash2 />
-                    </Button>
-                  </td>
+                        <button
+                          className="flex w-full items-center gap-1"
+                          onClick={h.column.getToggleSortingHandler()}
+                        >
+                          <span className="truncate">{h.column.columnDef.header as string}</span>
+                          {direction === 'asc' ? (
+                            <ArrowUp size={14} />
+                          ) : direction ? (
+                            <ArrowDown size={14} />
+                          ) : null}
+                        </button>
+                        <div
+                          role="separator"
+                          tabIndex={0}
+                          aria-orientation="vertical"
+                          aria-label={'Resize ' + h.column.columnDef.header}
+                          aria-valuemin={104}
+                          aria-valuemax={1600}
+                          aria-valuenow={Math.round(h.getSize())}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                              h.column.resetSize()
+                              return
+                            }
+                            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                            event.preventDefault()
+                            table.setColumnSizing((prev) => ({
+                              ...prev,
+                              [h.id]: Math.min(
+                                1600,
+                                Math.max(
+                                  104,
+                                  h.getSize() + (event.key === 'ArrowRight' ? 16 : -16),
+                                ),
+                              ),
+                            }))
+                          }}
+                          className="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none select-none hover:bg-primary/30"
+                          onMouseDown={h.getResizeHandler()}
+                          onTouchStart={h.getResizeHandler()}
+                          onDoubleClick={() => h.column.resetSize()}
+                        />
+                      </th>
+                    )
+                  })}
+                  <th className="right-0">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map(({ original: row, getVisibleCells }) => (
+                  <tr key={row.id}>
+                    {getVisibleCells().map((cell) => (
+                      <td key={cell.id} data-entry>
+                        <InlineCell
+                          row={row}
+                          salary={salary}
+                          data={data}
+                          field={cell.column.id as Field}
+                          save={(values, optimistic) => save.mutate({ row, values, optimistic })}
+                        />
+                      </td>
+                    ))}
+                    <td className="sticky right-0 border-l bg-card">
+                      <Button
+                        variant="ghost"
+                        className="px-2"
+                        aria-label={'Edit ' + row.company}
+                        onClick={() => edit({ row })}
+                      >
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        className="px-2 text-destructive"
+                        aria-label={'Delete ' + row.company}
+                        onClick={() => edit({ row, remove: true })}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              {adding && (
+                <tfoot className="sticky bottom-0">
+                  <NewApplicationRow
+                    data={data}
+                    fields={table.getVisibleLeafColumns().map((c) => c.id as Field)}
+                    busy={create.isPending}
+                    save={(values) =>
+                      create.mutate({ values }, { onSuccess: () => closeRow('Application added') })
+                    }
+                    cancel={() => closeRow()}
+                  />
+                </tfoot>
+              )}
+            </table>
+          </div>
+          {addRow && <div className="px-1 py-1">{addRow}</div>}
+          {adding && create.isError && (
+            <p role="alert" className="px-4 py-2 text-sm text-destructive">
+              Couldn’t save this row. Check your connection and try again.
+            </p>
+          )}
         </div>
       )}
-      {!rows.length && (
+      {!rows.length && !adding && (
         <div className="p-8 text-center">
           <p>No matching applications</p>
           <Button className="mt-3" onClick={clear}>

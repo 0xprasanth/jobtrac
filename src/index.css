@@ -111,8 +111,21 @@ header :focus-visible {
 .application-table td {
   @apply border-b px-2 py-[calc(var(--row-spacing)*0.6)] tabular-nums first:font-medium;
 }
-.application-table tr:hover td {
+.application-table tfoot td {
+  @apply border-t border-t-primary/40 bg-muted align-top;
+}
+.application-table tfoot textarea {
+  @apply block h-10;
+}
+.application-table tbody tr:hover td {
   background: color-mix(in srgb, var(--card), var(--primary) 4%);
+}
+.inline-dropdown {
+  @apply relative flex min-h-8 items-center justify-between gap-1 rounded px-2 hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-ring;
+}
+/* Keep the native picker and keyboard behavior over the colored value. */
+.inline-dropdown select {
+  @apply absolute inset-0 h-full min-h-0 cursor-pointer opacity-0;
 }
 .status-badge {
   @apply inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
@@ -243,4 +256,10 @@ header :focus-visible {
     flex: 1;
     min-height: 46px;
   }
+}
+
+/* The form scrolls inside a dialog. Keep the filename list above its sticky actions. */
+.entry-sheet .resume-options {
+  @apply absolute inset-x-0 bottom-full mb-7;
+  max-height: min(11rem, 40dvh, calc(var(--sheet-height, 100dvh) * 0.4));
 }

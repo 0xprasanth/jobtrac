@@ -1,5 +1,6 @@
 import { CalendarDays } from 'lucide-react'
 import type { ComponentProps } from 'react'
+import { ResumePicker } from './ResumePicker'
 import { Input } from '@/components/ui/controls'
 import {
   choices,
@@ -40,15 +41,19 @@ export function FieldInput({
   row,
   value,
   onChange,
+  onPick,
+  label = fieldName(field, catalog),
 }: {
   field: Field
   catalog: Catalog
   row?: Application
   value: string
   onChange: (next: string) => void
+  onPick?: (name: string) => void
+  label?: string
 }) {
   const props = {
-    'aria-label': fieldName(field, catalog),
+    'aria-label': label,
     value,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
   }
@@ -94,19 +99,12 @@ export function FieldInput({
   if (field === 'notes') return <textarea {...props} rows={3} className="field-control py-2" />
   if (field === 'resume')
     return (
-      <>
-        <Input
-          {...props}
-          list="filenames"
-          placeholder="Choose or type a new name"
-          autoComplete="off"
-        />
-        <datalist id="filenames">
-          {choices(catalog.options, 'resume', row?.resume_id).map((o) => (
-            <option value={o.label} key={o.id} />
-          ))}
-        </datalist>
-      </>
+      <ResumePicker
+        options={choices(catalog.options, 'resume', row?.resume_id)}
+        value={value}
+        onChange={onChange}
+        onPick={onPick}
+      />
     )
   return (
     <Input

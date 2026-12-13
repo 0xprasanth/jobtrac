@@ -2,11 +2,9 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/controls'
-import { EmptyState, ErrorState, Loading } from '@/components/ui/states'
+import { ErrorState, Loading } from '@/components/ui/states'
 import type { TrackerClient } from '@/lib/supabase'
-import { ApplicationArt } from './ApplicationArt'
 import { ApplicationEditor, type Editor } from './ApplicationEditor'
-import { CsvMenu } from '../settings/ExportControls'
 import { ColumnSettings } from '@/features/columns/ColumnSettings'
 import { ApplicationTable } from './ApplicationTable'
 import { useTracker } from './data'
@@ -49,26 +47,7 @@ export function Applications({ client }: { client: TrackerClient }) {
           {feedback}
         </p>
       )}
-      {data.rows.length ? (
-        <ApplicationTable data={data} client={client} edit={edit} />
-      ) : (
-        <div className="overflow-hidden rounded-xl border bg-card">
-          <EmptyState
-            title="No applications yet"
-            art={<ApplicationArt />}
-            action={
-              <div className="flex flex-wrap justify-center gap-2">
-                <CsvMenu data={data} visible={[]} disabled={false} />
-                <Button className="max-md:hidden" onClick={() => edit({})}>
-                  Log your first application
-                </Button>
-              </div>
-            }
-          >
-            Start with a company and position. You can fill in the rest later.
-          </EmptyState>
-        </div>
-      )}
+      <ApplicationTable data={data} client={client} edit={edit} onFeedback={setFeedback} />
       {editor && (
         <ApplicationEditor
           client={client}

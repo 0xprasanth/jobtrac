@@ -205,7 +205,7 @@ test('custom fields and option IDs survive rename, archive and refresh', async (
   await screen.findByRole('button', { name: 'Restore Submitted' })
   view.unmount()
   openWorkspace(client)
-  await screen.findByText('Submitted')
+  await screen.findByDisplayValue('Submitted')
   expect(screen.queryByRole('columnheader', { name: 'Source' })).toBeNull()
   click('Edit Acme')
   expect(screen.getByDisplayValue('hello')).toBeTruthy()
@@ -213,6 +213,177 @@ test('custom fields and option IDs survive rename, archive and refresh', async (
   click('Save')
   await waitFor(() => expect(api.db.applications[0]?.notes).toBe('Changed'))
   expect(api.db.status_history.map((h) => h.status_id)).toEqual(['s0'])
+})
+
+test('table dropdowns save immediately, support clearing and roll back failed changes', async () => {
+  const { client, api } = fixture()
+  const { column_definitions, dropdown_options, applications, status_history } = api.db
+  column_definitions.push({
+    id: 'source',
+    name: 'Source',
+    field_type: 'dropdown',
+    user_id: 'owner',
+    display_order: 0,
+    is_visible: true,
+    is_archived: false,
+  })
+  dropdown_options.push(
+    {
+      ...dropdown_options[0]!,
+      kind: 'custom',
+      column_id: 'source',
+      id: 'ref',
+      label: 'Referral',
+      status_key: null,
+    },
+    { ...dropdown_options[0]!, kind: 'resume', id: 'cv', label: 'Writer.pdf', status_key: null },
+  )
+  openWorkspace(client)
+  await create()
+  await screen.findByText('Application added')
+  change('Interview status for Northstar', 's1')
+  await waitFor(() => expect(status_history.map((h) => h.status_id)).toEqual(['s0', 's1']))
+  change('Source for Northstar', 'ref')
+  await waitFor(() => expect(applications[0]?.custom_fields).toEqual({ source: 'ref' }))
+  change('Source for Northstar', '')
+  await waitFor(() => expect(applications[0]?.custom_fields).toEqual({}))
+  click('Edit Resume file name for Northstar')
+  expect(screen.queryByRole('button', { name: /Save cell|Cancel cell edit/ })).toBeNull()
+  change('Resume file name', 'wri')
+  fireEvent.click(screen.getByRole('option', { name: 'Writer.pdf' }))
+  await waitFor(() => expect(applications[0]?.resume_id).toBe('cv'))
+  expect(screen.queryByLabelText('Resume file name', { selector: 'input' })).toBeNull()
+  api.fail = true
+  change('Interview status for Northstar', 's2')
+  await screen.findByRole('alert')
+  expect((screen.getByLabelText('Interview status for Northstar') as HTMLSelectElement).value).toBe(
+    's1',
+  )
+})
+
+test('copies website and custom URLs without opening an editor and reports clipboard failure', async () => {
+  const { client, api } = fixture()
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  api.db.column_definitions.push({
+    id: 'post',
+    name: 'Posting',
+    field_type: 'url',
+    user_id: 'owner',
+    display_order: 0,
+    is_visible: true,
+    is_archived: false,
+  })
+  openWorkspace(client)
+  await screen.findByText('No applications yet')
+  click('Add application')
+  change('Company', 'Northstar')
+  change('Position', 'Writer')
+  const site = 'https://example.test'
+  const posting = site + '/jobs?id=123&ref=home'
+  change('Website', site)
+  change('Posting', posting)
+  click('Save')
+  await screen.findByText('Application added')
+  click('Copy URL ' + site)
+  await screen.findByText('URL copied')
+  expect(writeText).toHaveBeenCalledWith(site)
+  writeText.mockRejectedValueOnce(new Error('Denied'))
+  click('Copy URL ' + posting)
+  await screen.findByText('Couldn’t copy URL')
+  expect(writeText).toHaveBeenCalledWith(posting)
+  expect(screen.queryByRole('button', { name: 'Save cell' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Open ' + posting }).getAttribute('href')).toBe(posting)
+  click('Edit Website for Northstar · ' + site)
+  change('Website', 'plain text')
+  click('Save cell')
+  await screen.findByText('plain text')
+  expect(screen.getAllByRole('button', { name: /^Copy URL / })).toHaveLength(1)
+})
+
+test('adds directly in the table, validates required fields and keeps failed drafts', async () => {
+  const { client, api } = fixture()
+  openWorkspace(client)
+  await screen.findByText('No applications yet')
+  click('Add row')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const company = screen.getByLabelText('Company', { selector: 'input' })
+  expect(document.activeElement).toBe(company)
+  expect(screen.getByDisplayValue(localDate())).toBeTruthy()
+  expect(screen.getByDisplayValue('Applied')).toBeTruthy()
+  change('Company', 'Northstar')
+  click('Save row')
+  await screen.findByText('Enter a position')
+  expect(api.db.applications).toHaveLength(0)
+  change('Position', 'Writer')
+  api.fail = true
+  click('Save row')
+  await screen.findByText(/Couldn’t save this row/)
+  expect(screen.getByDisplayValue('Writer')).toBeTruthy()
+  api.fail = false
+  fireEvent.keyDown(company, { key: 'Enter' })
+  await screen.findByText('Application added')
+  expect(api.db.applications).toHaveLength(1)
+  expect(api.db.applications[0]).toMatchObject({
+    company: 'Northstar',
+    position: 'Writer',
+    status_id: 's0',
+    date_applied: localDate(),
+  })
+  click('Add row')
+  change('Company', 'Discard')
+  fireEvent.keyDown(screen.getByDisplayValue('Discard'), { key: 'Escape' })
+  expect(screen.queryByDisplayValue('Discard')).toBeNull()
+  expect(api.db.applications).toHaveLength(1)
+})
+
+test('new rows use visible fields, restore hidden position and respect filters', async () => {
+  const { client, api } = fixture()
+  api.db.column_definitions.push({
+    id: 'source',
+    name: 'Source',
+    field_type: 'text',
+    user_id: 'owner',
+    display_order: 0,
+    is_visible: true,
+    is_archived: false,
+  })
+  localStorage.setItem(
+    'arp-jt.preferences.owner',
+    JSON.stringify({
+      currency: 'INR',
+      columnSizing: {},
+      columnVisibility: { position: false, salary: false },
+      sorting: [],
+    }),
+  )
+  openWorkspace(client)
+  await create()
+  await screen.findByText('Application added')
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'missing' } })
+  click('Add row')
+  expect(screen.queryByLabelText('Salary', { selector: 'input' })).toBeNull()
+  change('Company', 'Fern')
+  change('Position', 'Editor')
+  change('Source', 'Referral')
+  change('Interview status', 's1')
+  change('Resume file name', 'Writer.pdf')
+  expect(api.db.applications).toHaveLength(1)
+  click('Save row')
+  await screen.findByText('Application added')
+  expect(api.db.applications[0]).toMatchObject({
+    company: 'Fern',
+    status_id: 's1',
+    custom_fields: { source: 'Referral' },
+    resume_id: api.db.dropdown_options[0]?.id,
+  })
+  expect(screen.queryByRole('columnheader', { name: 'Position' })).toBeNull()
+  screen.getByText('No matching applications')
+  click('Clear search and filters')
+  screen.getByText('Fern')
+  click('Add row')
+  click('Cancel row')
+  expect(api.db.applications).toHaveLength(2)
 })
 
 test('mobile quick entry only needs two inputs and card status writes through', async () => {
@@ -226,6 +397,7 @@ test('mobile quick entry only needs two inputs and card status writes through', 
   await create()
   await screen.findByText('Application added')
   expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Add row' })).toBeNull()
   change('Status for Northstar', 's1')
   await waitFor(() => expect(api.db.applications[0]?.status_id).toBe('s1'))
   click('Add application')
@@ -277,4 +449,53 @@ test('analytics drill-downs share one inclusive date range and count each stage 
   screen.getByText('No applications in this range')
   click('Clear dates')
   screen.getByRole('button', { name: /Applications 3/ })
+})
+
+test('tapping the resume field shows saved names and reuses a choice on mobile', async () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  const { client, api } = fixture()
+  const names = ['Design.pdf', 'Writer.pdf', 'Old.pdf']
+  const resumes = names.map((label, i) => ({
+    ...api.db.dropdown_options[0]!,
+    label,
+    id: 'cv' + i,
+    kind: 'resume' as const,
+    status_key: null,
+    is_archived: i === 2,
+  }))
+  api.db.dropdown_options.push(...resumes)
+  openWorkspace(client)
+  await screen.findByText('No applications yet')
+  click('Add application')
+  change('Company', 'Northstar')
+  change('Position', 'Writer')
+  click('More details')
+  const input = screen.getByRole('combobox', { name: 'Resume file name' })
+  fireEvent.click(input)
+  screen.getByRole('option', { name: 'Design.pdf' })
+  expect(screen.queryByRole('option', { name: 'Old.pdf' })).toBeNull()
+  change('Resume file name', 'wri')
+  expect(screen.queryByRole('option', { name: 'Design.pdf' })).toBeNull()
+  fireEvent.click(screen.getByRole('option', { name: 'Writer.pdf' }))
+  expect(screen.queryByRole('listbox')).toBeNull()
+  click('Save')
+  await screen.findByText('Application added')
+  expect(api.db.applications[0]?.resume_id).toBe('cv1')
+  expect(api.db.dropdown_options.filter((o) => o.kind === 'resume')).toHaveLength(3)
+  click('Edit Northstar')
+  const edit = screen.getByRole('combobox', { name: 'Resume file name' })
+  fireEvent.focus(edit)
+  screen.getByRole('option', { name: 'Design.pdf' })
+  fireEvent.keyDown(edit, { key: 'ArrowDown' })
+  fireEvent.keyDown(edit, { key: 'Enter' })
+  expect(screen.getByDisplayValue('Design.pdf')).toBeTruthy()
+  expect(screen.queryByRole('listbox')).toBeNull()
+  fireEvent.click(edit)
+  fireEvent.keyDown(edit, { key: 'Escape' })
+  expect(screen.queryByRole('listbox')).toBeNull()
+  screen.getByRole('dialog', { name: 'Edit application' })
 })
