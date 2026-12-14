@@ -2,6 +2,7 @@
   "name": "jobtrac",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.29.0",
   "engines": {
