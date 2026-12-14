@@ -1,13 +1,16 @@
 import { Buffer } from 'node:buffer'
 import { log } from 'node:console'
-import { readdirSync, readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { cwd } from 'node:process'
 import { loadEnv } from 'vite'
 
 const env = loadEnv('production', cwd(), '')
-const privateValues = Object.entries(env).filter(
+const db = existsSync('.env.db.local') ? parseEnv(readFileSync('.env.db.local', 'utf8')) : {}
+const privateValues = [...Object.entries(env), ...Object.entries(db)].filter(
   ([name, value]) =>
+    value &&
     value.length >= 8 &&
     /(?:PASSWORD|SERVICE_ROLE|SECRET|ACCESS_TOKEN|DATABASE_URL|PRIVATE_KEY|VERCEL_TOKEN|GITHUB_TOKEN)/i.test(
       name,

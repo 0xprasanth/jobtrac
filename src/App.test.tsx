@@ -8,7 +8,7 @@ test('renders setup instructions when configuration is missing', () => {
   expect(createSupabaseClient('https://example.supabase.co', '  ')).toBeNull()
   const html = renderToStaticMarkup(<App client={null} />)
   expect(html).toContain('Connect Supabase')
-  expect(html).toContain('.env.local')
+  expect(html).toContain('.env.development.local')
 })
 
 test('initializes the SDK with sample settings without contacting a live project', () => {
@@ -17,5 +17,5 @@ test('initializes the SDK with sample settings without contacting a live project
   const html = renderToStaticMarkup(<App client={client} />)
   expect(html).toContain('Checking your session')
   expect(html).not.toContain('Sign out')
-  expect(html).not.toContain('.env.local')
+  expect(html).not.toContain('.env.development.local')
 })

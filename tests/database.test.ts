@@ -1,3 +1,4 @@
+import { seedRequest } from '../scripts/seed'
 import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
@@ -250,4 +251,71 @@ test('a rejected status change adds no event and a second owner cannot mutate th
     { sequence: 1, status_key: 'applied' },
     { sequence: 2, status_key: 'offer' },
   ])
+})
+
+test('dev seed requires a single valid selector, bounded count and no target overrides', () => {
+  for (const args of [
+    [],
+    ['--user-id', 'abc'],
+    ['--email', 'invalid'],
+    ['--user-id', alice, '--email', 'a@example.com'],
+    ['--user-id', alice, '--user-id', bob],
+    ['--user-id', alice, '--remote=prod'],
+    ...['0', '-1', '26', '1.5', '1; delete'].map((n) => ['--user-id', alice, '--count', n]),
+  ]) {
+    expect(() => seedRequest(args)).toThrow()
+  }
+})
+
+test('preview, seed by email, extend by ID and repeat without changing existing rows or history', async () => {
+  await db.exec('reset role; delete from dropdown_options')
+  await db.query("update auth.users set email = 'test+dev@example.com' where id = $1", [bob])
+  const email = ['--email', 'Test+Dev@example.com', '--count', '5']
+  const preview = seedRequest(email)
+  expect(preview.apply).toBe(false)
+  expect((await db.query(preview.sql)).rows).toEqual([
+    { matching_users: 1, requested: 5, would_insert: 5 },
+  ])
+  expect((await db.query('select * from applications')).rows).toHaveLength(0)
+  await db.exec(seedRequest([...email, '--apply']).sql)
+  expect((await db.query(preview.sql)).rows[0]).toMatchObject({ would_insert: 0 })
+  const history = await db.query<{ status_key: string }>(`select status_key from status_history h
+    join applications a on a.id = h.application_id join dropdown_options d on h.status_id = d.id
+    where company = '[Sample] Fern Robotics' order by sequence`)
+  expect(history.rows.map((r) => r.status_key)).toEqual([
+    'applied',
+    'screening',
+    'interview',
+    'offer',
+  ])
+  await db.exec(
+    "update applications set company = 'User edit' where company = '[Sample] Fern Robotics'",
+  )
+  const full = seedRequest(['--user-id', bob, '--apply'])
+  await db.exec(full.sql)
+  const snapshot = await db.query('select * from status_history order by id')
+  await db.exec(full.sql)
+  expect((await db.query('select * from status_history order by id')).rows).toEqual(snapshot.rows)
+  expect(
+    (
+      await db.query(
+        "select count(*) as total, count(*) filter (where company='User edit') as edits from applications where user_id=$1",
+        [bob],
+      )
+    ).rows,
+  ).toEqual([{ total: 25, edits: 1 }])
+  await login(alice)
+  expect((await db.query('select * from applications')).rows).toHaveLength(0)
+  expect((await db.query('select * from dropdown_options')).rows).toHaveLength(0)
+})
+
+test('missing, ambiguous and deleted users never receive samples', async () => {
+  await db.exec('reset role')
+  const { sql } = seedRequest(['--email', 'test@example.com', '--apply'])
+  await expect(db.exec(sql)).rejects.toThrow('No matching')
+  await db.exec("update auth.users set email = 'test@example.com'")
+  await expect(db.exec(sql)).rejects.toThrow('Ambiguous')
+  await db.exec('update auth.users set deleted_at = now()')
+  await expect(db.exec(sql)).rejects.toThrow('No matching')
+  expect((await db.query('select * from applications')).rows).toHaveLength(0)
 })

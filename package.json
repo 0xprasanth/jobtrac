@@ -17,6 +17,12 @@
     "format:check": "prettier --check .",
     "test": "vitest run --exclude \"e2e/**\"",
     "test:e2e": "playwright test",
+    "db:targets": "node scripts/database.ts targets",
+    "db:dev:seed": "node scripts/seed.ts",
+    "db:dev:plan": "node scripts/database.ts dev plan",
+    "db:dev:apply": "node scripts/database.ts dev apply",
+    "db:prod:plan": "node scripts/database.ts prod plan",
+    "db:prod:apply": "node scripts/database.ts prod apply",
     "check:dist": "node scripts/check-dist.mjs",
     "check": "pnpm lint && pnpm format:check && pnpm test && pnpm build && pnpm check:dist"
   },

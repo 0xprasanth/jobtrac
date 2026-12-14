@@ -16,7 +16,7 @@ Use Node.js 24 and pnpm 12. Run these commands from the repository root. If you 
 ```sh
 nvm use
 pnpm install --frozen-lockfile
-cp -n .env.example .env.local
+cp -n .env.example .env.development.local
 pnpm dev
 ```
 
@@ -49,37 +49,26 @@ The `#applications` and `#analytics` links support browser history and refresh. 
 
 ## Connect a Supabase project
 
-The frontend and the migration CLI select their targets independently. Changing one leaves the other unchanged.
+**Development uses `jobtrac-prod`. Production uses `arp-jt`.** Use `pnpm dev` for everyday work. Both hosted projects persist changes, including sign-ins and edits made from localhost.
 
-| Setting                   | Controls                                                 |
-| ------------------------- | -------------------------------------------------------- |
-| `.env.local`              | Which Supabase project the browser connects to           |
-| `pnpm exec supabase link` | Which hosted project CLI commands target with `--remote` |
+| Workflow                     | Supabase configuration                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm dev`                   | `.env.development.local` with the dev URL and publishable key                  |
+| `pnpm build` or `pnpm check` | `.env.production.local` locally, or the deployment environment on Vercel       |
+| `pnpm preview`               | Whatever was bundled into `dist/` at build time, typically production          |
+| Vitest and Playwright        | Disposable PostgreSQL or simulated HTTP responses                              |
+| Hosted CLI operations        | Explicit project refs from `.env.db.local`, checked against both browser files |
 
-### Configure the browser
-
-Copy the project URL and [publishable key](https://supabase.com/docs/guides/getting-started/api-keys) from the Supabase dashboard into `.env.local`. For local Supabase, use the URL and publishable key printed by `pnpm exec supabase start`.
-
-```dotenv
-VITE_SUPABASE_URL=
-VITE_SUPABASE_PUBLISHABLE_KEY=
-```
-
-Vite includes `VITE_` values in the browser bundle. Keep database passwords, access tokens, secret keys and service role keys out of these variables.
-
-Restart `pnpm dev`. A configured browser shows the sign-in form or restores a saved session. Missing settings display the “Connect Supabase” screen.
-
-### Link the hosted project
-
-Choose an existing project or create a dedicated `jobtrac` project in the [Supabase dashboard](https://supabase.com/dashboard). Run the following commands, replacing `YOUR_PROJECT_REF` with its reference ID.
+Copy [the browser template](.env.example) once per mode. Fill each file with its own project's URL and [publishable key](https://supabase.com/docs/guides/getting-started/api-keys). Skip the production file for frontend-only dev work.
 
 ```sh
-pnpm exec supabase login
-pnpm exec supabase link --project-ref YOUR_PROJECT_REF
-pnpm exec supabase projects list
+cp -n .env.example .env.development.local
+cp -n .env.example .env.production.local
 ```
 
-Confirm the linked reference matches the intended project. Linking leaves the hosted schema unchanged.
+Keep these variables out of shared `.env` and `.env.local`. Unset any shell overrides, which [take precedence in Vite](https://vite.dev/guide/env-and-mode). Never prefix passwords, access tokens or privileged keys with `VITE_`. Restart the dev server after changes. Rebuild before previewing new settings.
+
+For CLI setup, migration previews and the Git policy, follow [the database guide](docs/DATABASE_MIGRATIONS.md#configure-hosted-targets). The [dev seed command](docs/DATABASE_MIGRATIONS.md#seed-sample-applications) adds up to 25 sample applications for one test account.
 
 ## Private sign-in
 

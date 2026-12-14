@@ -1,9 +1,5 @@
 # Supabase
 
-See the [JOBTRAC database migration guide](../docs/DATABASE_MIGRATIONS.md) for local tests, schema changes, generated types and hosted deployment.
+Follow the [database guide](../docs/DATABASE_MIGRATIONS.md) for [hosted targets](../docs/DATABASE_MIGRATIONS.md#configure-hosted-targets), [sample applications](../docs/DATABASE_MIGRATIONS.md#seed-sample-applications), local tests and releases.
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
-
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
-
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+Commit reviewed schema migrations in `migrations/` and the non-secret local config. Both hosted projects use the same files. Never commit passwords, local CLI state, account data or exports. Keep samples in the separate dev seed script.

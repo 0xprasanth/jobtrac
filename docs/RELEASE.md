@@ -21,7 +21,7 @@ pnpm preview --host 127.0.0.1
 
 ## Prepare the database
 
-1. Confirm the target using the [migration guide](DATABASE_MIGRATIONS.md#apply-to-hosted-supabase). The CLI link, browser URL and hosted dashboard should identify the same project. The local Supabase project ID is now `jobtrac`. If you used a previous local stack, preserve its volumes and back it up before switching. Changing a local ID does not move local data.
+1. Confirm the target using the [migration guide](DATABASE_MIGRATIONS.md#apply-to-hosted-supabase). Compare the production reference from `pnpm db:targets` with the production browser URL and dashboard. Verify the same SQL in hosted dev before requesting production approval. The local Supabase project ID is now `jobtrac`. If you used a previous local stack, preserve its volumes and back it up before switching. Changing a local ID does not move local data.
 2. Back up an existing installation before changing the schema. Compare the migration history and dry run. Apply only reviewed pending migrations. Version 1.0.0 uses `20261213151000_tracker.sql`.
 3. Confirm row level security on all four tracker tables. Check that anonymous users have no access, authenticated policies restrict rows by owner, and history allows only owner reads through the browser API.
 4. Follow [private sign-in setup](../README.md#private-sign-in). Keep public signup and anonymous login disabled. Provision the confirmed owner once. Never share the owner password with the build or test runner.
@@ -30,9 +30,9 @@ pnpm preview --host 127.0.0.1
 
 Publishing the repository and deploying the site require explicit owner approval. A private repository can still produce a public sign-in page.
 
-1. Review the changes and Git history for private files. Keep `.env.local`, Supabase CLI state, browser traces and personal exports outside Git. After approval, push the reviewed commit to a private personal GitHub repository named `jobtrac`.
+1. Review the changes and Git history for private files. Keep all `.env*.local` files, Supabase CLI state, browser traces and personal exports outside Git. After approval, push the reviewed commit to a private personal GitHub repository named `jobtrac`.
 2. Import that repository in the intended Vercel Hobby account. Choose the repository root, Vite and Node 24. [vercel.json](../vercel.json) uses a frozen install, runs `pnpm build` and the asset scan, and serves `dist/`. Hash navigation needs no path rewrite.
-3. Set the following production variables before building. [Vercel’s build settings](https://vercel.com/docs/builds/configure-a-build) and [package manager guide](https://vercel.com/docs/package-managers) describe Corepack. Give any previews a separate test backend or leave their Supabase variables unset.
+3. Set the following production variables before building. [Vercel’s build settings](https://vercel.com/docs/builds/configure-a-build) and [package manager guide](https://vercel.com/docs/package-managers) describe Corepack. Scope production values to Production only. For Preview use the dev project or leave both variables unset. Never upload `.env.db.local` or run migrations or seeds in the build.
 
 | Variable                        | Production value                               |
 | ------------------------------- | ---------------------------------------------- |

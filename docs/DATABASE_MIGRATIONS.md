@@ -2,13 +2,44 @@
 
 Run commands from the repository root after [installing dependencies](../README.md#run-locally). Use `pnpm exec supabase` to run the CLI installed by the lockfile. These commands were checked against version 3.6.0.
 
-| Goal                              | Start here                                                  | Database affected               |
-| --------------------------------- | ----------------------------------------------------------- | ------------------------------- |
-| Check the schema without Docker   | [Run migration tests](#run-migration-tests)                 | Disposable PostgreSQL 17        |
-| Change a table or policy          | [Create a migration](#create-a-migration)                   | A new SQL file only             |
-| Try pending SQL with Supabase     | [Apply locally](#apply-locally)                             | Local Docker stack              |
-| Update client types               | [Regenerate TypeScript types](#regenerate-typescript-types) | Reads the local database        |
-| Set up or update a hosted project | [Apply to hosted Supabase](#apply-to-hosted-supabase)       | Linked project, with `--remote` |
+| Goal                              | Start here                                                  | Database affected              |
+| --------------------------------- | ----------------------------------------------------------- | ------------------------------ |
+| Check the schema without Docker   | [Run migration tests](#run-migration-tests)                 | Disposable PostgreSQL 17       |
+| Change a table or policy          | [Create a migration](#create-a-migration)                   | A new SQL file only            |
+| Try pending SQL with Supabase     | [Apply locally](#apply-locally)                             | Local Docker stack             |
+| Update client types               | [Regenerate TypeScript types](#regenerate-typescript-types) | Reads the local database       |
+| Set up or update a hosted project | [Apply to hosted Supabase](#apply-to-hosted-supabase)       | Explicit dev or production ref |
+| Add sample applications           | [Seed one test account](#seed-sample-applications)          | Hosted dev only                |
+
+## Configure hosted targets
+
+| Environment | Supabase project name | Browser file             | CLI reference      |
+| ----------- | --------------------- | ------------------------ | ------------------ |
+| Development | `jobtrac-prod`        | `.env.development.local` | `DEV_PROJECT_REF`  |
+| Production  | `arp-jt`              | `.env.production.local`  | `PROD_PROJECT_REF` |
+
+Despite its name, **`jobtrac-prod` is the development project**. Before hosted work, compare `pnpm db:targets` with the project names and refs in `pnpm exec supabase projects list` or the dashboard. Stop if either mapping differs. Never seed `arp-jt`.
+
+Both dev and production are hosted. Docker is a third, optional environment. Vite, migration tests and frontend builds never apply hosted SQL. The CLI commands below use the pinned Supabase CLI 3.6.0 syntax. Review its local `--help` when updating the lockfile.
+
+1. Set up [both browser files](../README.md#connect-a-supabase-project). Keep each URL in the form `https://<project-ref>.supabase.co`. Use separate test and real owner accounts in the respective projects.
+2. Copy the CLI template and sign in to the CLI if needed.
+
+   ```sh
+   cp -n .env.db.example .env.db.local
+   chmod 600 .env.db.local
+   pnpm exec supabase login
+   ```
+
+3. In `.env.db.local`, set `DEV_PROJECT_REF` and `PROD_PROJECT_REF` from the two dashboards. If your CLI login requires database passwords for migrations, put each in its matching `DEV_DB_PASSWORD` or `PROD_DB_PASSWORD` field. Quote values containing spaces or `#`. Leave unused fields blank. Browser keys and owner sign-in passwords do not belong here.
+4. Run `pnpm db:targets` offline. Compare both printed references to the dashboards. The [wrapper](../scripts/database.ts) rejects missing, malformed, duplicate or mismatched refs. It reads files directly, ignores inherited `SUPABASE_DB_PASSWORD` and `SUPABASE_YES`, and passes an explicit `--remote=<ref>`. It cannot detect two consistently mislabeled projects. Never print the env files.
+5. This workflow needs no CLI link. In an older checkout, `pnpm exec supabase unlink` clears its local link. Avoid bare `--remote`, which can select an old link. Keep any external Supabase integration from auto-applying migrations to production.
+
+## What belongs in Git
+
+Commit reviewed timestamped schema and policy SQL in `supabase/migrations/` with related tests and generated types. Both projects use [one migration history](https://supabase.com/docs/guides/deployment/database-migrations). A filename containing “prod” also runs in dev. A Git commit by itself runs no SQL in this repository's [checks](../.github/workflows/check.yml).
+
+Keep empty placeholders out of commits. If an empty file exists, check both migration histories before removing or filling it. If its version is recorded, preserve that history, recover the original SQL and make any correction in a new migration. The hosted apply commands stop on empty files. Never include account IDs, emails, test rows, exports, tokens or passwords in migrations. Only commit blank env templates.
 
 ## What the first migration creates
 
@@ -94,32 +125,35 @@ pnpm check
 
 ## Apply to hosted Supabase
 
-### 1. Confirm the target and preview
-
-[Link the intended project](../README.md#link-the-hosted-project) first. The CLI uses its linked reference for `--remote`, independently of the browser URL in `.env.local`.
+### 1. Review and test in dev
 
 ```sh
-pnpm exec supabase projects list
-pnpm exec supabase migration list --remote
-pnpm exec supabase db push --remote --dry-run --skip-vault
+pnpm db:targets
+pnpm test tests/database.test.ts
+pnpm db:dev:plan
 ```
 
-Check the linked project reference and every pending filename. On a fresh project with only the initial migration, expect `20261213151000_tracker.sql`. A dry run lists pending files without executing their SQL. Stop if the target or migration history is unexpected. For an existing database, confirm a usable backup and recovery plan before any potentially destructive change.
-
-### 2. Apply the reviewed migrations
-
-**This command changes the linked hosted database.** Run it only when ready to apply all pending migrations shown in the preview.
+The plan contacts **hosted dev**, lists history and previews pending filenames with `db push --dry-run --skip-vault`. Read each SQL file. Stop for unexpected pending files, missing versions, an empty migration or a wrong target. A dry run does not validate every SQL statement. Once authorized for dev, apply the reviewed files and repeat the plan.
 
 ```sh
-pnpm exec supabase db push --remote --skip-vault
+pnpm db:dev:apply
+pnpm db:dev:plan
 ```
+
+Confirm the reviewed versions appear with no unexpected pending migrations. Check sign-in, owner isolation and the changed feature in `pnpm dev`. Use [sample applications](#seed-sample-applications) if needed.
+
+### 2. Promote the same revision to production
+
+Run `pnpm check` and then `pnpm db:prod:plan`. Compare the production ref, history and pending files with the revision verified in dev. Review the impact on existing rows and confirm a recovery path and usable backup. Show the owner the ref, exact filenames, impact and recovery plan. Obtain explicit approval before applying. If anything changes, repeat the review.
+
+```sh
+pnpm db:prod:apply YOUR_PRODUCTION_PROJECT_REF
+pnpm db:prod:plan
+```
+
+Replace the placeholder with the exact production ref. This extra confirmation guards against typing the wrong command. The CLI can also ask for confirmation. An apply runs **all pending files** on its named target and skips Vault updates. No plan is saved or locked. Coordinate with other developers to avoid simultaneous pushes.
 
 ### 3. Verify the result
-
-```sh
-pnpm exec supabase migration list --remote
-pnpm exec supabase db push --remote --dry-run --skip-vault
-```
 
 Confirm version `20261213151000` appears in the hosted history and that no reviewed migrations remain pending. Run this read-only query in the target project's SQL editor to check the four tables.
 
@@ -133,12 +167,34 @@ order by tablename;
 
 Expect four rows with `rowsecurity` set to `true`. This checks that row level security is enabled. The automated tests separately exercise each owner's permissions.
 
+## Seed sample applications
+
+Use [the dev-only script](../scripts/seed.ts) after setting up [both targets](#configure-hosted-targets), applying the tracker schema to dev and creating a [dev Auth user](../README.md#private-sign-in). Use a CLI account with permission to query the dev database. A publishable key alone cannot look up Auth users.
+
+Choose **one** selector. The default is a read-only preview. These examples use fictitious values. Prefer a UUID to keep emails out of terminal history.
+
+```sh
+pnpm db:dev:seed --email tester@example.com --count 10
+pnpm db:dev:seed --user-id 00000000-0000-4000-8000-000000000001
+```
+
+Check the dev ref, `matching_users = 1`, `requested` and `would_insert`. For an ambiguous email, use the UUID from Authentication → Users. To insert, repeat your chosen command with `--apply` and confirm the CLI prompt if shown.
+
+```sh
+pnpm db:dev:seed --email tester@example.com --count 10 --apply
+pnpm db:dev:seed --email tester@example.com --count 10
+```
+
+Expect `would_insert = 0` on the second preview. Refresh the dev app and search for `[Sample]`. The script accepts 1–25 applications, default 25. Each user gets stable sample IDs. Going from 10 to 25 adds 15 missing rows. Smaller counts never remove rows. Repeating a run preserves edits and history, and restores deleted samples in the selected range.
+
+A single SQL statement resolves one non-deleted account, provisions missing default statuses and inserts sample applications as that user. Status updates exercise the normal history trigger. Application dates span up to 72 days. History timestamps reflect the seed run. There is no production seed command, automatic account creation or bulk cleanup. Delete individual samples from the dev app when finished.
+
 ## Troubleshooting and recovery
 
 | Symptom                                    | Action                                                                                                                                                                                                        |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Docker is unavailable                      | Use the in-memory tests. Start Docker before local CLI migrations or type generation.                                                                                                                         |
-| The app initializes but tables are missing | Check the browser URL, linked project reference and migration history for the intended database.                                                                                                              |
+| The app initializes but tables are missing | Check the browser URL, configured project reference and migration history for the intended database.                                                                                                          |
 | The remote history has unknown versions    | Check the Git branch and project reference. Recover missing migration files from version control before retrying.                                                                                             |
 | A push fails or a table already exists     | Compare migration history with the actual schema. Avoid forcing a repair or rerunning SQL blindly. See [Supabase migration troubleshooting](https://supabase.com/docs/guides/deployment/database-migrations). |
 | An applied change needs to be reversed     | Write and test a new corrective migration. If the original change removed data, recover it from a verified backup. Changing migration history alone cannot restore data.                                      |

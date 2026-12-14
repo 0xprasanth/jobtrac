@@ -8,6 +8,7 @@ test-results/
 .env
 .env.*
 !.env.example
+!.env.db.example
 *.local
 *.log
 *.tsbuildinfo

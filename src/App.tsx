@@ -12,8 +12,8 @@ export function App({ client }: { client: TrackerClient | null }) {
     <AuthLayout>
       <h1>Connect Supabase</h1>
       <p className="mt-4 text-muted-foreground">
-        Copy <code>.env.example</code> to <code>.env.local</code>, add your project URL and
-        publishable key, then restart the development server.
+        Copy <code>.env.example</code> to <code>.env.development.local</code>, add your dev project
+        URL and publishable key, then restart the development server.
       </p>
     </AuthLayout>
   )

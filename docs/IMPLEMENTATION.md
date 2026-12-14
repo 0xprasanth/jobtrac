@@ -54,6 +54,8 @@ Start a clean development environment and establish the connection to Supabase.
 
 Suggested commit — `chore: scaffold application and configure development environment`
 
+**Current workflow** — The original CLI link and shared `.env.local` setup above are historical. Follow [the dev and production setup](DATABASE_MIGRATIONS.md#configure-hosted-targets) for new work.
+
 ## Phase 1
 
 ### Database architecture
