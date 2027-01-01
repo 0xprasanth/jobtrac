@@ -13,9 +13,18 @@ In this example, **15 applications reached an interview** and **8 are still at t
 - **Capture an application quickly.** Start with a company and position. Add salary, a job link, notes and a résumé filename when you have them. The résumé file stays on your device.
 - **Make the tracker fit your search.** Add custom fields, rename stages, reorder columns and filter by date or status. On desktop, press Shift+Enter in Notes to open a larger editor. Press Enter to save an edit, Tab to continue or Escape to cancel.
 - **Explore your results.** Compare applications by résumé, month, status or custom fields in an interactive Sankey diagram. Inspect the records behind any count.
-- **Take your data with you.** Export filtered rows to CSV or download a JSON backup of applications, history, field definitions and preferences. The app does not yet restore JSON backups.
+- **Take your data with you.** Import a CSV, export all or filtered applications to CSV, or download a JSON backup of applications, history, field definitions and preferences. The app does not yet restore JSON backups.
 
 JOBTRAC uses React, TypeScript and Vite. Supabase provides authentication and PostgreSQL storage. Row Level Security limits signed-in users to their own records. The tracker needs a network connection to its Supabase instance.
+
+## Import applications
+
+1. On **Applications**, select **Import**, then **Download template**.
+2. Fill in **Company** and **Position** for each job. Use dates such as `2026-12-03` or `03/12/2026`. Blank dates and statuses use the same defaults as **Add application**.
+3. Save as a UTF-8 CSV. Split larger spreadsheets into files of up to 500 jobs and 1 MB each. Keep the header in every file.
+4. Choose the file in **Import**. Review the preview and confirm the import.
+
+JOBTRAC skips exact duplicates. A changed row creates a new application. To move data between trackers, create matching custom fields and dropdown options before you import an exported CSV. The CSV contains the current status of each application. Use the JSON backup to keep a copy of the full status history.
 
 ## Run locally
 

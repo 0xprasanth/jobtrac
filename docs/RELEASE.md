@@ -1,6 +1,6 @@
 # JOBTRAC v1.0.0 release guide
 
-This release candidate contains the private application tracker, direct row entry, mobile quick add, editable fields, two Sankey views, CSV export and JSON backups. The frontend is a static Vite build. The browser signs in to Supabase and reads only the signed-in owner’s data.
+This release candidate contains the private application tracker, direct row entry, mobile quick add, editable fields, two Sankey views, CSV import and export, and JSON backups. The frontend is a static Vite build. The browser signs in to Supabase and reads only the signed-in owner’s data.
 
 ## Verify a checkout
 

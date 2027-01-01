@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 import { fixture } from '../tests/tracker'
 
@@ -284,6 +285,88 @@ test.describe('phone', () => {
     await expect.poll(() => db.applications[0]?.status_id).toBe('s2')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
+})
+
+test('fill a downloaded template, preview, import and re-upload an export on mobile', async ({
+  page,
+}) => {
+  const db = await mockTracker(page)
+  await page.goto('/')
+  await signIn(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const dialog = page.getByRole('dialog')
+  const upload = (csv: string) =>
+    dialog.getByLabel('CSV file').setInputFiles({
+      name: 'jobs.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv),
+    })
+  await button('Import').click()
+  await upload('a'.repeat(1_000_001))
+  await expect(dialog.getByRole('alert')).toContainText('1 MB')
+  const template = page.waitForEvent('download')
+  await button('Download template').click()
+  const header = await readFile(await (await template).path(), 'utf8')
+  expect(header.trim()).toBe(
+    '"Company","Position","Interview status","Date applied","Salary","Website","Notes"',
+  )
+  await upload(header + 'Fern,Designer,Interview,03/12/2026,,,\r\nElm,,Offer,04/12/2026,,,')
+  await expect(dialog.getByRole('alert')).toContainText(/position/i)
+  expect(db.applications).toHaveLength(0)
+
+  await upload(
+    header + 'Fern,Designer,Interview,03/12/2026,,,"First, call"\r\nElm,Writer,Offer,04/12/2026,,,',
+  )
+  const confirm = button('Import 2 applications')
+  await expect(confirm).toBeEnabled()
+  await expect(dialog).toContainText('Fern')
+  expect(db.applications).toHaveLength(0)
+  const batch = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' && new URL(request.url()).pathname === '/rest/v1/applications',
+  )
+  await confirm.click()
+  expect((await batch).postDataJSON()).toMatchObject([
+    { company: 'Fern', date_applied: '2026-12-03', notes: 'First, call', status_id: 's1' },
+    { company: 'Elm', position: 'Writer', status_id: 's2' },
+  ])
+  await expect(dialog).toHaveCount(0)
+  await expect(button('Edit Elm')).toBeVisible()
+  expect(db.status_history).toHaveLength(2)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await button('Export').click()
+  const exported = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: /All applications CSV/ }).click()
+  await button('Import').click()
+  await upload(await readFile(await (await exported).path(), 'utf8'))
+  await expect(dialog.getByRole('status')).toContainText('2 duplicates skipped')
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect(db.applications).toHaveLength(2)
+})
+
+test('a failed import keeps the tracker unchanged and shows a recovery message', async ({
+  page,
+}) => {
+  const db = await mockTracker(page)
+  await page.goto('/')
+  await signIn(page)
+  await page.getByRole('button', { name: 'Import', exact: true }).click()
+  await page.getByLabel('CSV file').setInputFiles({
+    name: 'jobs.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Company,Position\nFern,Designer'),
+  })
+  await page.route('**/rest/v1/applications*', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 400, json: { message: 'internal test error' } })
+      : route.fallback(),
+  )
+  await page.getByRole('button', { name: 'Import 1 application', exact: true }).click()
+  const error = page.getByRole('dialog').getByRole('alert')
+  await expect(error).toBeVisible()
+  await expect(error).toContainText('Refresh')
+  await expect(error).not.toContainText('internal test error')
+  expect(db.applications).toHaveLength(0)
 })
 
 test('Shift+Enter expands notes, preserves drafts on cancel and saves multiline edits', async ({

@@ -15,6 +15,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import type { TrackerClient } from '@/lib/supabase'
 import { Button, Input } from '@/components/ui/controls'
@@ -28,6 +29,7 @@ import { useViewQuery } from '@/lib/useViewQuery'
 import { Cards } from './Cards'
 import { usePreferences } from '../settings/preferences'
 import { CsvMenu } from '../settings/ExportControls'
+import { ImportApplications } from '../settings/ImportApplications'
 import { InlineCell } from './InlineCell'
 import {
   draft,
@@ -65,6 +67,8 @@ export function ApplicationTable({
   const create = useSave(client, data)
   const [adding, setAdding] = useState(false)
   const addButton = useRef<HTMLButtonElement>(null)
+  const [importing, setImporting] = useState(false)
+  const importButton = useRef<HTMLButtonElement>(null)
   function startRow() {
     onFeedback('')
     setAdding(true)
@@ -164,25 +168,54 @@ export function ApplicationTable({
       Add row
     </Button>
   )
+  const importAction = (
+    <Button
+      ref={importButton}
+      disabled={save.isPending || create.isPending}
+      onClick={() => {
+        onFeedback('')
+        setImporting(true)
+      }}
+    >
+      <Upload aria-hidden />
+      Import
+    </Button>
+  )
+  const importDialog = importing && (
+    <ImportApplications
+      data={data}
+      client={client}
+      close={(message = '') => {
+        setImporting(false)
+        onFeedback(message)
+        requestAnimationFrame(() => importButton.current?.focus())
+      }}
+    />
+  )
   if (!data.rows.length && !adding)
     return (
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <EmptyState
-          title="No applications yet"
-          art={<ApplicationArt />}
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <CsvMenu data={data} visible={[]} disabled={false} />
-              {addRow}
-            </div>
-          }
-        >
-          Start with a company and position. You can fill in the rest later.
-        </EmptyState>
-      </div>
+      <>
+        {importDialog}
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <EmptyState
+            title="No applications yet"
+            art={<ApplicationArt />}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <CsvMenu data={data} visible={[]} disabled={false} />
+                {importAction}
+                {addRow}
+              </div>
+            }
+          >
+            Start with a company and position. You can fill in the rest later.
+          </EmptyState>
+        </div>
+      </>
     )
   return (
     <>
+      {importDialog}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative mr-auto w-full sm:w-72">
           <Search size={17} aria-hidden className="absolute top-3 left-3 text-muted-foreground" />
@@ -229,6 +262,7 @@ export function ApplicationTable({
           </Dropdown>
         )}
         <CsvMenu data={data} visible={rows.map((r) => r.original)} disabled={save.isPending} />
+        {importAction}
       </div>
       {filters && (
         <div className="mb-4 grid items-end gap-3 rounded-lg border bg-card p-4 text-sm sm:grid-cols-[1fr_1fr_1fr_auto]">

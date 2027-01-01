@@ -21,7 +21,7 @@ export function fixture() {
   const api = {
     db,
     fail: false,
-    request: async (input: RequestInfo | URL, init?: RequestInit) => {
+    request: async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const url = new URL(String(input))
       const table = url.pathname.split('/').at(-1) as keyof typeof db
       const rows = db[table]
@@ -52,13 +52,21 @@ export function fixture() {
         rows.splice(index, 1)
         return Response.json(before)
       }
+      const body = JSON.parse(String(init?.body))
+      if (method === 'POST' && Array.isArray(body)) {
+        for (const values of body) {
+          const response = await api.request(input, { method, body: JSON.stringify(values) })
+          if (!response.ok) return response
+        }
+        return Response.json(null, { status: 201 })
+      }
       const row = {
         id: crypto.randomUUID(),
         custom_fields: {},
         is_visible: true,
         is_archived: false,
         ...before,
-        ...JSON.parse(String(init?.body)),
+        ...body,
         updated_at: String(++version),
       }
       if (method === 'POST') rows.unshift(row)
