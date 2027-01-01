@@ -1,3 +1,5 @@
+import { prepareImport } from '@/features/settings/imports'
+import type { Option } from '@/features/applications/model'
 import { seedRequest } from '../scripts/seed'
 import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
@@ -33,6 +35,40 @@ beforeEach(async () => {
 })
 
 afterAll(() => db.close())
+
+test('only Auth can run the signup hook, which checks the exact email domain', async () => {
+  const check = (email: string | null) =>
+    db.query('select public.restrict_signup_domains($1::jsonb) as result', [
+      JSON.stringify({ user: { email } }),
+    ])
+  for (const role of ['authenticated', 'anon']) {
+    await db.exec('set role ' + role)
+    await expect(check('user@gmail.com')).rejects.toMatchObject({ code: '42501' })
+  }
+  await db.exec('set role supabase_auth_admin')
+  for (const email of ['user+jobs@Gmail.com', 'user@yahoo.com', 'user@hotmail.com']) {
+    expect((await check(email)).rows).toEqual([{ result: {} }])
+  }
+  for (const email of [
+    null,
+    '',
+    'user@example.org',
+    'user@sub.gmail.com',
+    'user@yahoo.com.evil',
+    'a@b@hotmail.com',
+  ]) {
+    expect((await check(email)).rows).toMatchObject([
+      {
+        result: {
+          error: {
+            http_code: 403,
+            message: 'Please use a different email address, such as Gmail, to sign up.',
+          },
+        },
+      },
+    ])
+  }
+})
 
 test('seeds all eight statuses once and preserves renamed labels', async () => {
   await db.exec(`
@@ -318,4 +354,38 @@ test('missing, ambiguous and deleted users never receive samples', async () => {
   await db.exec('update auth.users set deleted_at = now()')
   await expect(db.exec(sql)).rejects.toThrow('No matching')
   expect((await db.query('select * from applications')).rows).toHaveLength(0)
+})
+
+test('a bulk insert creates private applications and history together or rolls back the batch', async () => {
+  const { rows: options } = await db.query<Option>('select * from dropdown_options')
+  const jobs = Array.from({ length: 500 }, (_, i) => 'Company ' + i + ',Writer')
+  const { rows } = prepareImport(['Company,Position', ...jobs].join('\n'), {
+    options,
+    rows: [],
+    columns: [],
+  })
+  const insert = () =>
+    db.query(
+      `
+    insert into applications (company, position, status_id, date_applied, salary, website, notes, resume_id, custom_fields)
+    select company, position, status_id, date_applied, salary, website, notes, resume_id, custom_fields
+    from jsonb_populate_recordset(null::applications, $1)
+  `,
+      [JSON.stringify(rows)],
+    )
+  const counts = async () =>
+    (
+      await db.query(`
+    select (select count(*)::int from applications) as jobs,
+           (select count(*)::int from status_history) as events
+  `)
+    ).rows[0]
+  rows[499]!.company = ''
+  await expect(insert()).rejects.toMatchObject({ code: '23514' })
+  expect(await counts()).toEqual({ jobs: 0, events: 0 })
+  rows[499]!.company = 'Last company'
+  await insert()
+  expect(await counts()).toEqual({ jobs: 500, events: 500 })
+  await login(bob)
+  expect(await counts()).toEqual({ jobs: 0, events: 0 })
 })

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/controls'
+import { useViewQuery } from '@/lib/useViewQuery'
 import type { Application, Catalog } from '../applications/model'
 import { aggregate, defaults, dimensions, type Axis, type Period } from './flows'
 import { usePreferences } from '../settings/preferences'
@@ -9,18 +10,13 @@ import type { Group } from './metrics'
 import { progression, type Transition } from './progression'
 
 type Props = {
-  selected: Axis[]
-  set: (axes: Axis[]) => void
   rows: Application[]
   catalog: Catalog
   inspect: (group: Group) => void
 }
-export default function SankeyPanel({
-  history,
-  progress,
-  setProgress,
-  ...props
-}: Props & { history: Transition[]; progress: boolean; setProgress: (value: boolean) => void }) {
+export default function SankeyPanel({ history, ...props }: Props & { history: Transition[] }) {
+  const { params, update } = useViewQuery()
+  const progress = params.get('mode') === 'progression'
   return (
     <section className="min-w-0 rounded-xl border bg-card p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -32,7 +28,7 @@ export default function SankeyPanel({
               variant="ghost"
               className="min-h-9 px-2 aria-pressed:enabled:hover:bg-card text-xs aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm sm:px-3 sm:text-sm"
               aria-pressed={progress === !!index}
-              onClick={() => setProgress(!!index)}
+              onClick={() => update({ mode: index ? 'progression' : '' })}
             >
               {label}
             </Button>
@@ -100,7 +96,25 @@ function HistoryFlow({ rows, catalog, inspect, history }: Props & { history: Tra
   )
 }
 
-function CustomFlow({ rows, catalog, inspect, selected, set }: Props) {
+function readAxes(value: string | null, choices: ReturnType<typeof dimensions>) {
+  const parts = value?.split(',')
+  if (!parts || parts.length < 2 || parts.length > 4) return defaults
+  const axes: Axis[] = []
+  for (const part of parts) {
+    const [field, period, extra] = part.split(':')
+    const choice = choices.find((c) => c.field === field)
+    if (!choice || extra !== undefined || axes.some((axis) => axis.field === field)) return defaults
+    if (period !== undefined) {
+      if (!choice.date || (period !== 'week' && period !== 'month' && period !== 'year'))
+        return defaults
+    }
+    axes.push({ field: choice.field, period })
+  }
+  return axes
+}
+
+function CustomFlow({ rows, catalog, inspect }: Props) {
+  const { params, update } = useViewQuery()
   const {
     preferences: { currency },
   } = usePreferences()
@@ -114,11 +128,13 @@ function CustomFlow({ rows, catalog, inspect, selected, set }: Props) {
     [catalog, currency],
   )
 
-  const axes = useMemo(
-    () =>
-      selected.every((axis) => choices.some((c) => c.field === axis.field)) ? selected : defaults,
-    [choices, selected],
-  )
+  const selection = params.get('axes')
+  const axes = useMemo(() => readAxes(selection, choices), [selection, choices])
+  function set(axes: Axis[]) {
+    update({
+      axes: axes.map(({ field, period }) => (period ? field + ':' + period : field)).join(','),
+    })
+  }
   const graph = useMemo(() => aggregate(rows, catalog, axes), [rows, catalog, axes])
   const available = choices.filter((c) => !axes.some((axis) => axis.field === c.field))
   function swap(i: number, j: number) {

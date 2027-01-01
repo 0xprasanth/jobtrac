@@ -98,7 +98,7 @@ Suggested commit — `feat(database): add application schema, access policies an
 
 - [x] Verify one confirmed account, eight default statuses, disabled public signup and row level security on all four hosted tables.
 - [x] Test login, restoration, sign-out and a subsequent reload in Chrome at desktop, tablet and phone sizes with simulated Supabase responses. Confirm the signed-out view contains no private data.
-- [ ] Confirm [live sign-in and refresh](../README.md#private-sign-in) on desktop and phone with the owner's credentials, then verify signing out on one leaves the other signed in.
+- [ ] Confirm [live sign-in and refresh](../README.md#production-signup) on desktop and phone with the owner's credentials, then verify signing out on one leaves the other signed in.
 
 Suggested commit — `feat(auth): implement private authentication and session management`
 
@@ -267,6 +267,7 @@ Suggested commit — `feat(analytics): visualize interview progression and conve
 
 ### Data export and refinements
 
+- [x] Import applications from a CSV template or a JOBTRAC export.
 - [x] Export all or filtered applications as CSV with custom fields and readable dropdown labels.
 - [x] Add a JSON backup covering applications, configuration, options and history.
 - [x] Persist table layout preferences and a display currency, defaulting to INR.
@@ -312,6 +313,6 @@ These ideas are outside the first release.
 - [ ] Follow-up reminders and interview calendar integration
 - [ ] Resume PDF uploads and previews
 - [ ] Job description storage and a browser extension for capturing jobs
-- [ ] CSV import, offline support and synchronization
+- [ ] Offline support and synchronization
 - [ ] Activity heatmap and PNG or SVG Sankey exports
 - [ ] AI-assisted job description extraction

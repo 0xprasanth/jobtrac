@@ -42,7 +42,7 @@ export function summarize(
     },
     { title: 'Offers', rows: offers, hint: percent(offers.length, rows.length) + ' reached' },
     { title: 'Rejections', rows: reached('rejected'), hint: 'Ever rejected' },
-  ]
+  ] as const
   function groupBy(items: Application[], key: (r: Application) => string) {
     const groups = new Map<string, Application[]>()
     for (const r of items) {

@@ -4,14 +4,14 @@ import type { FlowGraph, FlowNode, FlowLink } from './flows'
 import { percent, type Group } from './metrics'
 
 const palette = [
-  '#228869',
-  '#8472c5',
-  '#df9534',
-  '#458cbc',
-  '#c65e76',
-  '#74a446',
-  '#c7845b',
-  '#649393',
+  'var(--flow-navy)',
+  'var(--status-orange)',
+  'var(--status-amber)',
+  'var(--status-blue)',
+  'var(--flow-copper)',
+  'var(--status-grey)',
+  'var(--flow-ochre)',
+  'var(--flow-grey)',
 ]
 type Ribbon = Omit<FlowLink, 'source' | 'target'>
 const path = sankeyLinkHorizontal<FlowNode, Ribbon>()

@@ -4,6 +4,9 @@
 
 @theme inline {
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --color-brand: var(--brand);
+  --color-black: var(--black);
+  --color-white: var(--white);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -12,15 +15,16 @@
   --color-popover-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--muted);
-  --color-secondary-foreground: var(--foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--brand);
+  --color-tertiary: var(--tertiary);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--muted);
-  --color-accent-foreground: var(--foreground);
+  --color-accent: var(--tertiary);
+  --color-accent-foreground: var(--brand);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
-  --color-input: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--primary);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -29,15 +33,30 @@
 }
 
 :root {
-  --background: #fafaf6;
-  --foreground: #182d28;
-  --card: white;
-  --primary: #156852;
-  --primary-foreground: white;
-  --muted: #edf0eb;
-  --muted-foreground: #52665e;
+  --brand: #003049;
+  --secondary: #f77f00;
+  --tertiary: #fcbf49;
+  --black: #000000;
+  --white: #ffffff;
+  --brand-tint: color-mix(in srgb, var(--brand) 36%, var(--white));
+  --background: var(--white);
+  --foreground: var(--black);
+  --card: var(--white);
+  --primary: var(--brand);
+  --primary-foreground: var(--white);
+  --muted: color-mix(in srgb, var(--brand) 6%, var(--white));
+  --muted-foreground: color-mix(in srgb, var(--brand) 73%, var(--white));
   --destructive: #ac342d;
-  --border: #d5ddd7;
+  --border: color-mix(in srgb, var(--brand) 19%, var(--white));
+  --input: color-mix(in srgb, var(--brand) 56%, var(--white));
+  --status-blue: oklch(from var(--brand) 0.57 0.1 h);
+  --status-grey: color-mix(in srgb, var(--black), var(--white));
+  --status-amber: color-mix(in srgb, var(--tertiary) 68%, var(--black));
+  --status-orange: color-mix(in srgb, var(--secondary) 78%, var(--black));
+  --flow-navy: var(--brand);
+  --flow-copper: color-mix(in srgb, var(--secondary), var(--brand));
+  --flow-ochre: color-mix(in srgb, var(--status-amber) 63%, var(--brand));
+  --flow-grey: color-mix(in srgb, var(--black) 70%, var(--white));
   --radius: 0.625rem;
   --row-spacing: 0.875rem;
   color-scheme: light;
@@ -45,15 +64,22 @@
 
 :root.dark {
   color-scheme: dark;
-  --background: #0f1918;
-  --card: #182523;
-  --foreground: #edf6f1;
-  --primary: #98e1c1;
-  --primary-foreground: #102f27;
-  --muted: #243532;
-  --muted-foreground: #b0c4bf;
-  --border: #394e48;
+  --background: color-mix(in srgb, var(--brand) 42%, var(--black));
+  --card: color-mix(in srgb, var(--brand) 62%, var(--black));
+  --foreground: var(--white);
+  --primary: var(--secondary);
+  --primary-foreground: var(--brand);
+  --muted: color-mix(in srgb, var(--brand) 84%, var(--black));
+  --muted-foreground: color-mix(in srgb, var(--white) 73%, var(--brand));
+  --border: color-mix(in srgb, var(--white) 22%, var(--brand));
+  --input: color-mix(in srgb, var(--white) 42%, var(--brand));
   --destructive: #ffada6;
+  --status-amber: var(--tertiary);
+  --status-orange: var(--secondary);
+  --flow-navy: color-mix(in srgb, var(--brand) 28%, var(--white));
+  --flow-copper: color-mix(in srgb, var(--secondary) 44%, var(--white));
+  --flow-ochre: color-mix(in srgb, var(--status-amber) 75%, var(--brand));
+  --flow-grey: color-mix(in srgb, var(--white) 67%, var(--black));
 }
 
 :root[data-spacing='Compact'] {
@@ -83,15 +109,15 @@
 }
 
 header nav a {
-  @apply flex items-center justify-center gap-2 border-b-2 border-transparent text-sm font-medium text-[#c1d9d1] hover:text-white max-sm:flex-1;
+  @apply flex items-center justify-center gap-2 border-b-2 border-transparent text-sm font-medium text-white/80 hover:text-white max-sm:flex-1;
 }
 
 header nav a[aria-current] {
-  @apply border-[#abebc8] text-white;
+  @apply border-secondary text-white;
 }
 
 header :focus-visible {
-  @apply rounded-sm outline-offset-[-3px] outline-[#abebc8];
+  @apply rounded-sm outline-offset-[-3px] outline-accent;
 }
 
 .header-action {
@@ -129,7 +155,6 @@ header :focus-visible {
 }
 .status-badge {
   @apply inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
-  --tone: #3386e3;
   background: color-mix(in srgb, var(--tone) 16%, var(--card));
 }
 .status-badge::before {
@@ -137,8 +162,9 @@ header :focus-visible {
   background: var(--tone);
   @apply size-2 shrink-0 rounded-full;
 }
+.status-badge,
 [data-color='blue'] {
-  --tone: #3386e3;
+  --tone: var(--status-blue);
 }
 [data-color='cyan'] {
   --tone: #0897af;
@@ -150,21 +176,23 @@ header :focus-visible {
   --tone: #169965;
 }
 [data-color='grey'] {
-  --tone: #80918b;
+  --tone: var(--status-grey);
 }
 [data-color='amber'] {
-  --tone: #e9a216;
+  --tone: var(--status-amber);
 }
 [data-color='orange'] {
-  --tone: #ec7028;
+  --tone: var(--status-orange);
 }
 [data-color='red'] {
   --tone: #db544d;
 }
 .flow-panel {
-  @apply relative flex h-44 items-center overflow-hidden md:h-auto md:min-h-svh;
-  background-color: #103b35;
-  background-image: radial-gradient(#c4efd121 0.9px, transparent 1px);
+  @apply relative flex h-44 items-center overflow-hidden bg-brand md:h-auto md:min-h-svh;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--white) 13%, transparent) 0.9px,
+    transparent 1px
+  );
   background-size: 22px 22px;
 }
 
@@ -199,7 +227,7 @@ header :focus-visible {
 }
 
 .login-input {
-  @apply mt-2 flex h-[52px] items-center gap-3 rounded-lg border border-[#c4cfc9] bg-card pr-1 pl-4 text-muted-foreground focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15 dark:border-border;
+  @apply border-input bg-card text-muted-foreground focus-within:border-primary focus-within:ring-primary/15 mt-2 flex h-[52px] items-center gap-3 rounded-lg border pr-1 pl-4 focus-within:ring-3;
 }
 
 .login-input input {
@@ -256,10 +284,4 @@ header :focus-visible {
     flex: 1;
     min-height: 46px;
   }
-}
-
-/* The form scrolls inside a dialog. Keep the filename list above its sticky actions. */
-.entry-sheet .resume-options {
-  @apply absolute inset-x-0 bottom-full mb-7;
-  max-height: min(11rem, 40dvh, calc(var(--sheet-height, 100dvh) * 0.4));
 }

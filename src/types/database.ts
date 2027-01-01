@@ -191,6 +191,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      restrict_signup_domains: { Args: { event: Json }; Returns: Json }
       ensure_default_statuses: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {

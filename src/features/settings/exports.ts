@@ -14,11 +14,11 @@ import type { Preferences } from './preferences'
 
 function quote(text: string, numeric = false) {
   // Keep spreadsheet software from evaluating text entered as a formula.
-  const prefix = !numeric && /^(?:[\t\r\n]|\s*[=+@-])/.test(text) ? "'" : ''
+  const prefix = !numeric && /^'*(?:[\t\r\n]|\s*[=+@-])/.test(text) ? "'" : ''
   return '"' + prefix + text.replaceAll('"', '""') + '"'
 }
-export function csv(rows: Application[], data: Catalog) {
-  const fields = activeFields(data)
+export function csv(rows: Application[], data: Catalog, { includeResume = true } = {}) {
+  const fields = activeFields(data).filter((field) => includeResume || field !== 'resume')
   const lines = [fields.map((key) => quote(fieldName(key, data))).join(',')]
   for (const row of rows) {
     lines.push(

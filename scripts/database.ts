@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { parseEnv } from 'node:util'
+import { z } from 'zod'
 
 function settings(file: string) {
   if (!existsSync(file)) throw new Error(`Missing ${file}. See docs/DATABASE_MIGRATIONS.md.`)
@@ -34,6 +35,10 @@ export function commands(args: string[], refs: ReturnType<typeof targets>) {
     if (args.length !== 3 || confirmation !== ref) {
       throw new Error('Production apply requires the exact production project ref as confirmation.')
     }
+  } else if (target === 'dev' && action === 'apply' && confirmation === '--confirm') {
+    if (args.length !== 4 || !/^\d{14}_[a-z0-9_]+\.sql$/.test(args[3] ?? '')) {
+      throw new Error('Confirm one reviewed development migration by filename.')
+    }
   } else if (args.length !== 2) {
     throw new Error('Unexpected arguments. Target overrides are disabled.')
   }
@@ -45,6 +50,19 @@ export function commands(args: string[], refs: ReturnType<typeof targets>) {
         [...push, '--dry-run'],
       ]
     : [push]
+}
+
+export function confirmDevPlan(plan: unknown, devRef: string, filename: string) {
+  const expected = z.object({
+    dryRun: z.literal(true),
+    target: z.object({ project_ref: z.literal(devRef) }),
+    migrations: z.tuple([z.literal(filename)]),
+    seeds: z.tuple([]).optional(),
+    roles: z.tuple([]).optional(),
+  })
+  if (!expected.safeParse(plan).success) {
+    throw new Error('The development plan differs from the approval. Review pnpm db:dev:plan.')
+  }
 }
 
 export function cliEnv(env: NodeJS.ProcessEnv, password?: string) {
@@ -85,6 +103,17 @@ function main(args: string[]) {
   }
   const env = cliEnv(process.env, target === 'dev' ? db.DEV_DB_PASSWORD : db.PROD_DB_PASSWORD)
   for (const step of steps) {
+    if (target === 'dev' && args[1] === 'apply' && args[2] === '--confirm') {
+      const preview = spawnSync('supabase', [...step, '--dry-run', '--output-format', 'json'], {
+        env,
+        encoding: 'utf8',
+        stdio: ['inherit', 'pipe', 'inherit'],
+      })
+      if (preview.error) throw preview.error
+      if (preview.status !== 0) return preview.status ?? 1
+      confirmDevPlan(JSON.parse(preview.stdout), refs.dev, args[3]!)
+      step.push('--yes')
+    }
     const result = spawnSync('supabase', step, { env, stdio: 'inherit' })
     if (result.error) throw result.error
     if (result.status !== 0) return result.status ?? 1

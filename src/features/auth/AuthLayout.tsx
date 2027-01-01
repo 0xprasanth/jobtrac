@@ -5,22 +5,22 @@ import { Check, FileText, MessagesSquare } from 'lucide-react'
 // Offset copies of a curve form a fine-lined ribbon without an image or chart dependency.
 const ribbons = [
   {
-    color: '#abebc8',
+    color: 'var(--secondary)',
     count: 22,
     path: 'M-5 216 C112 216 110 88 210 88 S311 238 410 238 S534 82 645 82',
   },
   {
-    color: '#5cc0a5',
+    color: 'var(--brand-tint)',
     count: 15,
     path: 'M-5 294 C110 294 118 166 210 166 S336 315 410 315 S548 195 645 195',
   },
   {
-    color: '#f9ce83',
+    color: 'var(--tertiary)',
     count: 12,
     path: 'M-5 350 C90 350 123 405 210 405 S326 190 410 190 S523 325 645 325',
   },
   {
-    color: '#bfb9f3',
+    color: 'var(--white)',
     count: 19,
     path: 'M-5 398 C126 398 100 452 210 452 S302 366 410 366 S513 494 645 494',
   },
@@ -36,20 +36,20 @@ function FlowArtwork() {
           ))}
         </g>
       ))}
-      <g stroke="#103b35" strokeWidth="7">
-        <rect x="202" y="75" width="16" height="158" rx="8" fill="#abebc8" />
-        <rect x="202" y="392" width="16" height="139" rx="8" fill="#bfb9f3" />
-        <rect x="402" y="178" width="16" height="266" rx="8" fill="#f9ce83" />
+      <g className="stroke-brand" strokeWidth="7">
+        <rect x="202" y="75" width="16" height="158" rx="8" className="fill-secondary" />
+        <rect x="202" y="392" width="16" height="139" rx="8" className="fill-white" />
+        <rect x="402" y="178" width="16" height="266" rx="8" className="fill-tertiary" />
       </g>
       {[
-        { x: 95, y: 217, Icon: FileText, color: '#abebc8' },
-        { x: 310, y: 330, Icon: MessagesSquare, color: '#f9ce83' },
-        { x: 545, y: 476, Icon: Check, color: '#c7c3fb' },
+        { x: 95, y: 217, Icon: FileText, color: 'var(--secondary)' },
+        { x: 310, y: 330, Icon: MessagesSquare, color: 'var(--tertiary)' },
+        { x: 545, y: 476, Icon: Check, color: 'var(--white)' },
       ].map(({ x, y, Icon, color }) => (
         <g key={x} transform={`translate(${x} ${y})`}>
-          <circle r="37" fill="#103b35" />
+          <circle r="37" className="fill-brand" />
           <circle r="30" fill={color} />
-          <Icon x={-14} y={-14} size={28} strokeWidth={1.8} color="#103b35" />
+          <Icon x={-14} y={-14} size={28} strokeWidth={1.8} className="text-brand" />
         </g>
       ))}
     </svg>

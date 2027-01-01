@@ -38,6 +38,7 @@ export function NewApplicationRow({
       aria-label="New application"
       aria-busy={busy}
       onKeyDown={(event) => {
+        if (!event.currentTarget.contains(event.target as Node)) return
         if (busy || event.defaultPrevented || event.nativeEvent.isComposing) return
         if (event.key === 'Escape') {
           event.preventDefault()

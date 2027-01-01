@@ -11,11 +11,20 @@ In this example, **15 applications reached an interview** and **8 are still at t
 ## What you can do
 
 - **Capture an application quickly.** Start with a company and position. Add salary, a job link, notes and a résumé filename when you have them. The résumé file stays on your device.
-- **Make the tracker fit your search.** Add custom fields, rename stages, reorder columns and filter by date or status. On desktop, press Enter to save an edit, Tab to continue or Escape to cancel.
+- **Make the tracker fit your search.** Add custom fields, rename stages, reorder columns and filter by date or status. On desktop, press Shift+Enter in Notes to open a larger editor. Press Enter to save an edit, Tab to continue or Escape to cancel.
 - **Explore your results.** Compare applications by résumé, month, status or custom fields in an interactive Sankey diagram. Inspect the records behind any count.
-- **Take your data with you.** Export filtered rows to CSV or download a JSON backup of applications, history, field definitions and preferences. The app does not yet restore JSON backups.
+- **Take your data with you.** Import a CSV, export all or filtered applications to CSV, or download a JSON backup of applications, history, field definitions and preferences. The app does not yet restore JSON backups.
 
 JOBTRAC uses React, TypeScript and Vite. Supabase provides authentication and PostgreSQL storage. Row Level Security limits signed-in users to their own records. The tracker needs a network connection to its Supabase instance.
+
+## Import applications
+
+1. On **Applications**, select **Import**, then **Download template**.
+2. Fill in **Company** and **Position** for each job. Use dates such as `2026-12-03` or `03/12/2026`. Blank dates and statuses use the same defaults as **Add application**.
+3. Save as a UTF-8 CSV. Split larger spreadsheets into files of up to 500 jobs and 1 MB each. Keep the header in every file.
+4. Choose the file in **Import**. Review the preview and confirm the import.
+
+JOBTRAC skips exact duplicates. A changed row creates a new application. To move data between trackers, create matching custom fields and dropdown options before you import an exported CSV. The CSV contains the current status of each application. Use the JSON backup to keep a copy of the full status history.
 
 ## Run locally
 
@@ -52,15 +61,23 @@ Restart `pnpm dev` after editing the file. Only use browser-safe values in `VITE
 
 If you already have a Supabase project with the tracker schema, use its URL and publishable key instead. The [hosted migration workflow](docs/DATABASE_MIGRATIONS.md#configure-hosted-targets) uses separate development and production projects. Contributors can use the local stack alone.
 
-### Private sign-in
+### Development signup
 
-Public signup is disabled in the local configuration. Create a test account once.
+New accounts must use `gmail.com`, `yahoo.com` or `hotmail.com`. Existing users can sign in with any previously registered email address.
 
-1. Open [local Supabase Studio](http://127.0.0.1:54323) or the dashboard for your own project.
-2. Go to **Authentication → Users → Add user → Create new user**. Use a test email and password and enable **Auto Confirm**.
-3. Sign in to JOBTRAC. Select **Add application**, enter a company and position, and save. Change the status to **Interview**, then open **Analytics** to see the transition.
+Run `pnpm dev` and open `/sign-up`. Enter your email and a password of at least eight characters. The local stack and hosted development project (`jobtrac-dev`) allow immediate access without verifying email ownership. Use test data only.
 
-For a private hosted instance, enable email authentication and disable public signup and anonymous sign-ins. Hosted Auth settings are managed separately from the [local configuration](supabase/config.jsonc).
+New accounts open `/onbarding` after sign-in. Enter your first name, last name and how you found JOBTRAC. Supabase Auth saves these details in your user metadata. If you leave before saving, sign in at `/sign-in` to resume. Existing accounts skip this step.
+
+Your tracker opens at `/applications` with eight default statuses. You can bookmark a filtered view, such as `/analytics?from=2026-01-01&mode=progression`. Application searches appear in the URL and browser history.
+
+Hosted Auth settings are separate from [local configuration](supabase/config.jsonc). Enable email signup in development and keep anonymous sign-ins disabled.
+
+### Production signup
+
+The production build includes **Sign up**. Supabase Auth controls whether registration is open. Enable email and password signup on the intended project and keep anonymous sign-ins disabled. Follow the [signup hook setup](docs/DATABASE_MIGRATIONS.md#enable-the-signup-domain-check) to enforce the domain list in Supabase Auth. If email confirmation is enabled, confirm the address and sign in to complete your profile.
+
+For verified email addresses, configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) and set the Site URL to the deployed HTTPS origin before enabling **Confirm Email**. Without verification, anyone can register an address they do not own. To pause registration, turn off **Allow new users to sign up** in Supabase Auth. Existing accounts can still sign in.
 
 ## Contributing
 

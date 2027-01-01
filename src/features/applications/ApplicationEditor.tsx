@@ -84,6 +84,7 @@ export function ApplicationEditor({
         ) : (
           <fieldset disabled={save.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
             {activeFields(catalog)
+              .filter((field) => field !== 'resume')
               .slice(0, quick ? 4 : undefined)
               .map((field) => (
                 <Controller
@@ -94,7 +95,7 @@ export function ApplicationEditor({
                     <label
                       className={
                         'grid min-w-0 content-start gap-1.5 text-sm ' +
-                        (field === 'notes' || field === 'resume' ? 'sm:col-span-2' : '')
+                        (field === 'notes' ? 'sm:col-span-2' : '')
                       }
                     >
                       <span className="font-medium">

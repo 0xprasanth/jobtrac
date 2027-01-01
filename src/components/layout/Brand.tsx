@@ -9,9 +9,9 @@ export function Brand() {
         fill="none"
         strokeWidth="6"
       >
-        <path d="M1 8C19 8 15 3 33 3" stroke="#abebc8" />
-        <path d="M1 16H33" stroke="#f9ce83" />
-        <path d="M1 24C19 24 15 29 33 29" stroke="#bfb9f3" />
+        <path d="M1 8C19 8 15 3 33 3" className="stroke-secondary" />
+        <path d="M1 16H33" className="stroke-tertiary" />
+        <path d="M1 24C19 24 15 29 33 29" className="stroke-white" />
       </svg>
       JOBTRAC
     </span>

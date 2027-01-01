@@ -1,5 +1,6 @@
 import { CalendarDays } from 'lucide-react'
 import type { ComponentProps } from 'react'
+import { NotesInput } from './Notes'
 import { ResumePicker } from './ResumePicker'
 import { Input } from '@/components/ui/controls'
 import {
@@ -41,6 +42,7 @@ export function FieldInput({
   row,
   value,
   onChange,
+  onExpandNotes,
   onPick,
   label = fieldName(field, catalog),
 }: {
@@ -49,6 +51,7 @@ export function FieldInput({
   row?: Application
   value: string
   onChange: (next: string) => void
+  onExpandNotes?: () => void
   onPick?: (name: string) => void
   label?: string
 }) {
@@ -96,7 +99,8 @@ export function FieldInput({
         ))}
       </select>
     )
-  if (field === 'notes') return <textarea {...props} rows={3} className="field-control py-2" />
+  if (field === 'notes')
+    return <NotesInput value={value} onChange={onChange} onExpand={onExpandNotes} />
   if (field === 'resume')
     return (
       <ResumePicker
