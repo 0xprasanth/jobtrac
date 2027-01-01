@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { TrackerClient } from '@/lib/supabase'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
+import { Link, Redirect, useLocation } from 'wouter'
+import { isWorkspacePage, workspaceLink } from '@/lib/routes'
 import { BriefcaseBusiness, ChartNoAxesCombined, ChevronDown, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/controls'
 import { Dropdown, MenuItem } from '@/components/ui/overlays'
@@ -9,11 +11,6 @@ import { Applications } from '@/features/applications/Applications'
 import { PreferencesContext, useWorkspacePreferences } from '@/features/settings/preferences'
 import { Settings } from '@/features/settings/Settings'
 import { Brand } from './Brand'
-
-function subscribe(navigate: () => void) {
-  window.addEventListener('hashchange', navigate)
-  return () => window.removeEventListener('hashchange', navigate)
-}
 
 export default function Workspace({
   client,
@@ -38,11 +35,11 @@ export default function Workspace({
         },
       }),
   )
-  const analytics = useSyncExternalStore(
-    subscribe,
-    () => location.hash === '#analytics',
-    () => false,
-  )
+  const [path] = useLocation()
+  if (!isWorkspacePage(path)) {
+    return <Redirect replace to={workspaceLink(location)} />
+  }
+  const analytics = path === '/analytics'
   return (
     <PreferencesContext value={preferences}>
       <a
@@ -62,14 +59,14 @@ export default function Workspace({
             aria-label="Main"
             className="order-last flex h-12 w-full gap-6 sm:order-none sm:h-17 sm:w-auto"
           >
-            <a href="#applications" aria-current={!analytics ? 'page' : undefined}>
+            <Link href="/applications" aria-current={!analytics ? 'page' : undefined}>
               <BriefcaseBusiness aria-hidden size={17} />
               Applications
-            </a>
-            <a href="#analytics" aria-current={analytics ? 'page' : undefined}>
+            </Link>
+            <Link href="/analytics" aria-current={analytics ? 'page' : undefined}>
               <ChartNoAxesCombined aria-hidden size={17} />
               Analytics
-            </a>
+            </Link>
           </nav>
           <div className="ml-auto flex h-15 items-center">
             <Settings client={client} />

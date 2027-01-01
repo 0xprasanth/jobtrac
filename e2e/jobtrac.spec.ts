@@ -142,11 +142,23 @@ test('reads beyond the first 500 rows and downloads the Sankey chunk only on Ana
   await expect(page.getByText('501 of 501')).toBeVisible({ timeout: 15000 })
   await page.getByRole('searchbox').fill('Studio 500')
   await expect(page.getByText('1 of 501', { exact: true })).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('q')).toBe('Studio 500')
   expect(charts).toHaveLength(0)
   await page.getByRole('link', { name: 'Analytics' }).click()
+  await expect(page).toHaveURL('/analytics')
   await expect(page.getByRole('heading', { name: 'Application flow' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Applications 501/ })).toBeVisible()
   expect(charts).toHaveLength(1)
+  await page.getByRole('button', { name: 'Interview progression' }).click()
+  await expect(page).toHaveURL('/analytics?mode=progression')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Interview progression' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await page.goBack()
+  await expect(page.getByRole('searchbox')).toHaveValue('Studio 500')
+  await expect(page.getByText('1 of 501', { exact: true })).toBeVisible()
 })
 
 test.describe('phone', () => {

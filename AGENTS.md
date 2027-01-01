@@ -2,6 +2,11 @@
 
 Use Node 24 and the pinned pnpm version. Read [the migration guide](docs/DATABASE_MIGRATIONS.md) before database work.
 
+## Navigation
+
+- Give each page a URL path. Use Wouter links for navigation and keep restorable view state such as filters and chart options in the query string. Check direct links, refresh, Back and Forward.
+- Keep credentials, profile fields and unsaved form values out of URLs. Add new page paths to the Vercel rewrite in `vercel.json`.
+
 ## Supabase
 
 - **Development is `jobtrac-dev`. Production is `arp-jt`.** Compare `pnpm db:targets` with the dashboard or `pnpm exec supabase projects list` before hosted work. Stop if either reference maps to the wrong name.

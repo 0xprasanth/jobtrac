@@ -20,12 +20,14 @@ afterEach(() => {
   history.replaceState({}, '', '/')
 })
 
-test('navigates between the two views and supports direct analytics links', async () => {
-  history.replaceState({}, '', '#analytics')
+test('routes legacy analytics links to the new path and navigates back to applications', async () => {
+  history.replaceState({}, '', '/#analytics')
   openWorkspace()
   screen.getByRole('heading', { name: 'Analytics' })
+  expect(location.pathname + location.hash).toBe('/analytics')
   fireEvent.click(screen.getByRole('link', { name: 'Applications' }))
   await screen.findByRole('heading', { name: 'Applications' })
+  expect(location.pathname).toBe('/applications')
   expect(screen.getByRole('link', { name: 'Applications' }).getAttribute('aria-current')).toBe(
     'page',
   )
@@ -127,7 +129,13 @@ test('combines filters, sorting, inline editing, cancellation and rollback', asy
   change('Interview status', 's0')
   change('Applied from', localDate())
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'wri' } })
+  expect(Object.fromEntries(new URLSearchParams(location.search))).toMatchObject({
+    q: 'wri',
+    status: 's0',
+    from: localDate(),
+  })
   click('Company')
+  expect(new URLSearchParams(location.search).get('sort')).toBe('company')
   expect(screen.getByRole('columnheader', { name: 'Company' }).getAttribute('aria-sort')).toBe(
     'ascending',
   )
@@ -149,11 +157,32 @@ test('combines filters, sorting, inline editing, cancellation and rollback', asy
   change('Interview status', 's1')
   screen.getByText('No matching applications')
   click('Clear search and filters')
+  expect(location.search).not.toMatch(/(?:q|status|from|to)=/)
   screen.getByText('Success')
   fireEvent.keyDown(screen.getByRole('button', { name: 'Columns' }), { key: 'Enter' })
   fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Salary' }))
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
   expect(screen.queryByRole('columnheader', { name: 'Salary' })).toBeNull()
+})
+
+test('an application link restores sorting and filters, and layout reset clears only sorting', async () => {
+  const { client } = fixture()
+  const view = openWorkspace(client)
+  await create()
+  await screen.findByText('Application added')
+  view.unmount()
+  history.replaceState({}, '', '/applications?sort=-company&q=Writer&filters=1&status=s0')
+  openWorkspace(client)
+  const header = await screen.findByRole('columnheader', { name: 'Company' })
+  expect(header.getAttribute('aria-sort')).toBe('descending')
+  const status = screen.getByRole('combobox', { name: 'Interview status' }) as HTMLSelectElement
+  expect(status.value).toBe('s0')
+  expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('Writer')
+  click('Settings')
+  click('Reset table layout')
+  expect(location.search).toBe('?q=Writer&filters=1&status=s0')
+  click('Close settings')
+  expect(header.getAttribute('aria-sort')).toBe('none')
 })
 
 test('custom fields and option IDs survive rename, archive and refresh', async () => {
@@ -425,11 +454,12 @@ test('analytics drill-downs share one inclusive date range and count each stage 
   )
   for (const status_id of ['s1', 's3', 's1', 's2'])
     status_history.push({ ...status_history[0]!, status_id })
-  history.replaceState({}, '', '#analytics')
+  history.replaceState({}, '', '/analytics')
   openWorkspace(client)
   await screen.findByRole('button', { name: /Applications 3/ })
   change('Applied from', '2026-01-01')
   change('Applied through', '2026-02-01')
+  expect(location.search).toBe('?from=2026-01-01&to=2026-02-01')
   for (const name of [
     /Applications 2/,
     /Active 1/,
@@ -448,7 +478,28 @@ test('analytics drill-downs share one inclusive date range and count each stage 
   change('Applied through', '2025-12-31')
   screen.getByText('No applications in this range')
   click('Clear dates')
+  expect(location.search).toBe('')
   screen.getByRole('button', { name: /Applications 3/ })
+})
+
+test('analytics restores valid axes and ignores malformed dates and duplicate axes', async () => {
+  const { client } = fixture()
+  const view = openWorkspace(client)
+  await create()
+  await screen.findByText('Application added')
+  view.unmount()
+  history.replaceState({}, '', '/analytics?axes=company,company&from=2026-02-31')
+  openWorkspace(client)
+  const axis = (await screen.findByLabelText('Axis 1')) as HTMLSelectElement
+  expect(axis.value).toBe('resume')
+  expect((screen.getByLabelText('Applied from') as HTMLInputElement).value).toBe('')
+  change('Axis 1', 'date_applied')
+  change('Group Date applied', 'week')
+  expect(new URLSearchParams(location.search).get('axes')).toBe('date_applied:week,status_id')
+  click('Interview progression')
+  expect(new URLSearchParams(location.search).get('mode')).toBe('progression')
+  click('Custom axes')
+  expect((screen.getByLabelText('Group Date applied') as HTMLSelectElement).value).toBe('week')
 })
 
 test('tapping the resume field shows saved names and reuses a choice on mobile', async () => {

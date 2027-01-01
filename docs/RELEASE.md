@@ -31,7 +31,7 @@ pnpm preview --host 127.0.0.1
 Publishing the repository and deploying the site require explicit owner approval. A private repository can still produce a public sign-in page.
 
 1. Review the changes and Git history for private files. Keep all `.env*.local` files, Supabase CLI state, browser traces and personal exports outside Git. After approval, push the reviewed commit to a private personal GitHub repository named `jobtrac`.
-2. Import that repository in the intended Vercel Hobby account. Choose the repository root, Vite and Node 24. [vercel.json](../vercel.json) uses a frozen install, runs `pnpm build` and the asset scan, and serves `dist/`. Hash navigation needs no path rewrite.
+2. Import that repository in the intended Vercel Hobby account. Choose the repository root, Vite and Node 24. [vercel.json](../vercel.json) uses a frozen install, runs `pnpm build` and the asset scan, and serves `dist/`. The rewrite sends direct page requests to `index.html` so the browser router can open the right page.
 3. Set the following production variables before building. [Vercel’s build settings](https://vercel.com/docs/builds/configure-a-build) and [package manager guide](https://vercel.com/docs/package-managers) describe Corepack. Scope production values to Production only. For Preview use the dev project or leave both variables unset. Never upload `.env.db.local` or run migrations or seeds in the build.
 
 | Variable                        | Production value                               |

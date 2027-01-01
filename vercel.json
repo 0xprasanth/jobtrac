@@ -4,6 +4,12 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build && pnpm check:dist",
   "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/(applications|analytics)",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

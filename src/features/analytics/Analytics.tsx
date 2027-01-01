@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'wouter'
 import { ArrowUpRight, CalendarRange } from 'lucide-react'
 import { MetricIcon } from './MetricIcon'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -7,10 +8,10 @@ import { ErrorState, Loading, EmptyState } from '@/components/ui/states'
 import { Dialog } from '@/components/ui/overlays'
 import { Button } from '@/components/ui/controls'
 import type { TrackerClient } from '@/lib/supabase'
+import { useViewQuery } from '@/lib/useViewQuery'
 import { pages, useTracker } from '../applications/data'
 import { DateInput, Value } from '../applications/Fields'
 import { displayDate, displayValue, type Catalog } from '../applications/model'
-import { defaults } from './flows'
 import { summarize, type Group } from './metrics'
 
 const SankeyPanel = lazy(() => import('./SankeyPanel'))
@@ -28,15 +29,9 @@ export function Analytics({ client }: { client: TrackerClient }) {
           .abortSignal(signal),
       ),
   })
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const [progress, setProgress] = useState(false)
-  const [axes, setAxes] = useState(defaults)
+  const { from, to, update } = useViewQuery()
   const [selection, inspect] = useState<Group>()
-  const reset = () => {
-    setFrom('')
-    setTo('')
-  }
+  const reset = () => update({ from: '', to: '' })
   const stats =
     tracker.data && history.data ? summarize(tracker.data, history.data, from, to) : null
   const peak = Math.max(1, ...(stats?.months.map((m) => m.rows.length) ?? []))
@@ -50,7 +45,7 @@ export function Analytics({ client }: { client: TrackerClient }) {
               aria-label="Applied from"
               max={to}
               value={from}
-              onChange={(e) => setFrom(e.target.value)}
+              onChange={(e) => update({ from: e.target.value })}
             />
           </label>
           <label className="grid min-w-0 flex-1 gap-1 sm:w-40">
@@ -59,7 +54,7 @@ export function Analytics({ client }: { client: TrackerClient }) {
               aria-label="Applied through"
               min={from}
               value={to}
-              onChange={(e) => setTo(e.target.value)}
+              onChange={(e) => update({ to: e.target.value })}
             />
           </label>
           {(from || to) && (
@@ -89,9 +84,9 @@ export function Analytics({ client }: { client: TrackerClient }) {
             tracker.data.rows.length ? (
               <Button onClick={reset}>Clear dates</Button>
             ) : (
-              <a href="#applications" className="font-medium text-primary underline">
+              <Link href="/applications" className="font-medium text-primary underline">
                 View applications
-              </a>
+              </Link>
             )
           }
         >
@@ -133,10 +128,6 @@ export function Analytics({ client }: { client: TrackerClient }) {
           <Suspense fallback={<Loading>Loading chart…</Loading>}>
             <SankeyPanel
               history={history.data!}
-              progress={progress}
-              setProgress={setProgress}
-              selected={axes}
-              set={setAxes}
               rows={stats.rows}
               catalog={tracker.data}
               inspect={inspect}

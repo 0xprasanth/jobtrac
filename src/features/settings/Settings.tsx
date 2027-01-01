@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Moon, Settings2, Sun } from 'lucide-react'
 import type { TrackerClient } from '@/lib/supabase'
+import { updateViewQuery } from '@/lib/useViewQuery'
 import { BackupButton } from './ExportControls'
 import { currencies, defaultLayout, usePreferences } from './preferences'
 import { Button } from '@/components/ui/controls'
@@ -107,9 +108,14 @@ export function Settings({ client }: { client: TrackerClient }) {
         </p>
         <div className="my-5 flex flex-wrap items-center justify-between gap-3 border-y py-4">
           <p className="max-w-52 text-sm text-muted-foreground">
-            Column widths, visibility and sorting stay in this browser.
+            This browser remembers column widths, visibility and your default sort order.
           </p>
-          <Button onClick={() => setPreferences((p) => ({ ...p, ...defaultLayout }))}>
+          <Button
+            onClick={() => {
+              setPreferences((p) => ({ ...p, ...defaultLayout }))
+              updateViewQuery({ sort: '' })
+            }}
+          >
             Reset table layout
           </Button>
         </div>
