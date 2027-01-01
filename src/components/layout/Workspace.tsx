@@ -55,7 +55,7 @@ export default function Workspace({
       >
         Skip to content
       </a>
-      <header className="bg-[#103b35] text-white dark:bg-[#102e29]">
+      <header className="bg-brand text-white">
         <div className="workspace-width flex flex-wrap items-center gap-x-1 sm:gap-x-4 md:gap-x-6 lg:gap-x-12">
           <Brand />
           <nav
@@ -85,7 +85,7 @@ export default function Workspace({
                   <span
                     aria-hidden="true"
                     data-initial={email[0]?.toUpperCase()}
-                    className="grid size-8 place-items-center rounded-full bg-[#abebc8] text-sm font-semibold text-[#103b35] before:content-[attr(data-initial)]"
+                    className="grid size-8 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground before:content-[attr(data-initial)]"
                   />
                   <span className="hidden max-w-40 truncate xl:inline">{email}</span>
                   <ChevronDown aria-hidden />

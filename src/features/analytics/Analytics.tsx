@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, CalendarRange } from 'lucide-react'
+import { MetricIcon } from './MetricIcon'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { ErrorState, Loading, EmptyState } from '@/components/ui/states'
 import { Dialog } from '@/components/ui/overlays'
@@ -111,19 +112,21 @@ export function Analytics({ client }: { client: TrackerClient }) {
                 key={metric.title}
                 aria-label={[metric.title, metric.rows.length, metric.hint].join(' ')}
                 onClick={() => inspect(metric)}
-                className="group grid gap-1 p-4 text-left hover:bg-muted focus-visible:-outline-offset-2 max-md:border-b max-md:first:col-span-2 lg:p-6"
+                className="group relative grid gap-1.5 px-2 py-4 min-[360px]:px-3 md:px-2 min-[850px]:px-3 lg:px-4 text-left hover:bg-muted focus-visible:-outline-offset-2 max-md:border-b max-md:first:col-span-2 xl:p-6"
               >
-                <span className="flex items-center justify-between gap-1 text-sm font-medium">
-                  {metric.title}{' '}
+                <span className="flex items-center gap-1.5 text-base font-semibold tracking-tight lg:gap-2 lg:text-lg">
+                  <MetricIcon title={metric.title} />
+                  {metric.title}
                   <ArrowUpRight
-                    size={15}
-                    className="text-muted-foreground group-hover:text-primary"
+                    aria-hidden
+                    size={17}
+                    className="absolute right-3 top-1/2 ml-auto shrink-0 min-[1100px]:static text-muted-foreground group-hover:text-primary"
                   />
                 </span>
                 <strong className="text-3xl font-semibold tracking-tight tabular-nums">
                   {metric.rows.length}{' '}
                 </strong>
-                <span className="text-xs text-muted-foreground">{metric.hint}</span>
+                <span className="text-sm text-muted-foreground">{metric.hint}</span>
               </button>
             ))}
           </section>
