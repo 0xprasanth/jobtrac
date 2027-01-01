@@ -1,3 +1,5 @@
+import { prepareImport } from '@/features/settings/imports'
+import type { Option } from '@/features/applications/model'
 import { seedRequest } from '../scripts/seed'
 import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
@@ -352,4 +354,38 @@ test('missing, ambiguous and deleted users never receive samples', async () => {
   await db.exec('update auth.users set deleted_at = now()')
   await expect(db.exec(sql)).rejects.toThrow('No matching')
   expect((await db.query('select * from applications')).rows).toHaveLength(0)
+})
+
+test('a bulk insert creates private applications and history together or rolls back the batch', async () => {
+  const { rows: options } = await db.query<Option>('select * from dropdown_options')
+  const jobs = Array.from({ length: 500 }, (_, i) => 'Company ' + i + ',Writer')
+  const { rows } = prepareImport(['Company,Position', ...jobs].join('\n'), {
+    options,
+    rows: [],
+    columns: [],
+  })
+  const insert = () =>
+    db.query(
+      `
+    insert into applications (company, position, status_id, date_applied, salary, website, notes, resume_id, custom_fields)
+    select company, position, status_id, date_applied, salary, website, notes, resume_id, custom_fields
+    from jsonb_populate_recordset(null::applications, $1)
+  `,
+      [JSON.stringify(rows)],
+    )
+  const counts = async () =>
+    (
+      await db.query(`
+    select (select count(*)::int from applications) as jobs,
+           (select count(*)::int from status_history) as events
+  `)
+    ).rows[0]
+  rows[499]!.company = ''
+  await expect(insert()).rejects.toMatchObject({ code: '23514' })
+  expect(await counts()).toEqual({ jobs: 0, events: 0 })
+  rows[499]!.company = 'Last company'
+  await insert()
+  expect(await counts()).toEqual({ jobs: 500, events: 500 })
+  await login(bob)
+  expect(await counts()).toEqual({ jobs: 0, events: 0 })
 })
