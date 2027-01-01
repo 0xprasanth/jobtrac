@@ -22,7 +22,7 @@ pnpm preview --host 127.0.0.1
 ## Prepare the database
 
 1. Confirm the target using the [migration guide](DATABASE_MIGRATIONS.md#apply-to-hosted-supabase). Compare the production reference from `pnpm db:targets` with the production browser URL and dashboard. Verify the same SQL in hosted dev before requesting production approval. The local Supabase project ID is now `jobtrac`. If you used a previous local stack, preserve its volumes and back it up before switching. Changing a local ID does not move local data.
-2. Back up an existing installation before changing the schema. Compare the migration history and dry run. Apply only reviewed pending migrations. Version 1.0.0 uses `20261213151000_tracker.sql`.
+2. Back up an existing installation before changing the schema. Compare the migration history and dry run. Apply only reviewed pending migrations. Include `20270101105442_restrict_signup_domains.sql` and `20270101111912_generalize_signup_error.sql` after the tracker migration.
 3. Confirm row level security on all four tracker tables. Check that anonymous users have no access, authenticated policies restrict rows by owner, and history allows only owner reads through the browser API.
 4. Follow [private sign-in setup](../README.md#private-sign-in). Keep public signup and anonymous login disabled. Provision the confirmed owner once. Never share the owner password with the build or test runner.
 

@@ -15,10 +15,10 @@ Run commands from the repository root after [installing dependencies](../README.
 
 | Environment | Supabase project name | Browser file             | CLI reference      |
 | ----------- | --------------------- | ------------------------ | ------------------ |
-| Development | `jobtrac-prod`        | `.env.development.local` | `DEV_PROJECT_REF`  |
+| Development | `jobtrac-dev`         | `.env.development.local` | `DEV_PROJECT_REF`  |
 | Production  | `arp-jt`              | `.env.production.local`  | `PROD_PROJECT_REF` |
 
-Despite its name, **`jobtrac-prod` is the development project**. Before hosted work, compare `pnpm db:targets` with the project names and refs in `pnpm exec supabase projects list` or the dashboard. Stop if either mapping differs. Never seed `arp-jt`.
+**`jobtrac-dev` is the development project**. Before hosted work, compare `pnpm db:targets` with the project names and refs in `pnpm exec supabase projects list` or the dashboard. Stop if either mapping differs. Never seed `arp-jt`.
 
 Both dev and production are hosted. Docker is a third, optional environment. Vite, migration tests and frontend builds never apply hosted SQL. The CLI commands below use the pinned Supabase CLI 3.6.0 syntax. Review its local `--help` when updating the lockfile.
 
@@ -140,6 +140,8 @@ pnpm db:dev:apply
 pnpm db:dev:plan
 ```
 
+If the CLI cannot prompt interactively, get approval for one specific development migration. Run `pnpm db:dev:apply --confirm <filename.sql>` with the exact filename from the reviewed plan. The wrapper repeats the dry run and passes `--yes` only if the development target matches and that file is the only pending change. Run `pnpm db:dev:plan` again to verify.
+
 Confirm the reviewed versions appear with no unexpected pending migrations. Check sign-in, owner isolation and the changed feature in `pnpm dev`. Use [sample applications](#seed-sample-applications) if needed.
 
 ### 2. Promote the same revision to production
@@ -166,6 +168,12 @@ order by tablename;
 ```
 
 Expect four rows with `rowsecurity` set to `true`. This checks that row level security is enabled. The automated tests separately exercise each owner's permissions.
+
+## Enable the signup domain check
+
+After applying `20270101105442_restrict_signup_domains.sql` and `20270101111912_generalize_signup_error.sql` through the steps above, open **Authentication → Hooks** in the verified project. Enable the [Before User Created hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) with the Postgres function `public.restrict_signup_domains`. Check for an existing hook before changing the setting. The local CLI configuration does not enable hosted hooks.
+
+Verify in dev first. A direct signup with an unsupported domain should return 403. Check that an allowed test address can register and that existing users can sign in. Repeat in production only after approval. Disabling the hook removes server enforcement without altering accounts. The browser check alone cannot enforce this rule for direct API requests.
 
 ## Seed sample applications
 

@@ -1,5 +1,7 @@
 -- Disposable PostgreSQL only. Supabase supplies these objects in a real project.
 create role anon;
+create role supabase_auth_admin;
+create role service_role;
 create role authenticated;
 create schema auth;
 create table auth.users (id uuid primary key, email text, deleted_at timestamptz);

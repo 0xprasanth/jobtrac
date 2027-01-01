@@ -34,6 +34,40 @@ beforeEach(async () => {
 
 afterAll(() => db.close())
 
+test('only Auth can run the signup hook, which checks the exact email domain', async () => {
+  const check = (email: string | null) =>
+    db.query('select public.restrict_signup_domains($1::jsonb) as result', [
+      JSON.stringify({ user: { email } }),
+    ])
+  for (const role of ['authenticated', 'anon']) {
+    await db.exec('set role ' + role)
+    await expect(check('user@gmail.com')).rejects.toMatchObject({ code: '42501' })
+  }
+  await db.exec('set role supabase_auth_admin')
+  for (const email of ['user+jobs@Gmail.com', 'user@yahoo.com', 'user@hotmail.com']) {
+    expect((await check(email)).rows).toEqual([{ result: {} }])
+  }
+  for (const email of [
+    null,
+    '',
+    'user@example.org',
+    'user@sub.gmail.com',
+    'user@yahoo.com.evil',
+    'a@b@hotmail.com',
+  ]) {
+    expect((await check(email)).rows).toMatchObject([
+      {
+        result: {
+          error: {
+            http_code: 403,
+            message: 'Please use a different email address, such as Gmail, to sign up.',
+          },
+        },
+      },
+    ])
+  }
+})
+
 test('seeds all eight statuses once and preserves renamed labels', async () => {
   await db.exec(`
     update dropdown_options set label = 'Sent' where status_key = 'applied';
