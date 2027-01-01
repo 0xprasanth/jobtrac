@@ -285,9 +285,3 @@ header :focus-visible {
     min-height: 46px;
   }
 }
-
-/* The form scrolls inside a dialog. Keep the filename list above its sticky actions. */
-.entry-sheet .resume-options {
-  @apply absolute inset-x-0 bottom-full mb-7;
-  max-height: min(11rem, 40dvh, calc(var(--sheet-height, 100dvh) * 0.4));
-}

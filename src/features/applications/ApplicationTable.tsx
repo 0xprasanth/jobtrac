@@ -128,7 +128,7 @@ export function ApplicationTable({
     state: {
       sorting,
       columnVisibility: adding
-        ? { ...preferences.columnVisibility, position: true }
+        ? { ...preferences.columnVisibility, position: true, resume: false }
         : preferences.columnVisibility,
       columnSizing: preferences.columnSizing,
     },

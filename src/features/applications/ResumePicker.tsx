@@ -132,7 +132,7 @@ export function ResumePicker({ options, value, onChange, onPick = onChange }: Pr
           ref={list}
           role="listbox"
           aria-label="Resume filenames"
-          className="resume-options z-30 block max-h-44 overflow-y-auto overscroll-contain rounded-md border bg-card p-1 text-sm shadow-md"
+          className="z-30 block max-h-44 overflow-y-auto overscroll-contain rounded-md border bg-card p-1 text-sm shadow-md"
           onMouseDown={(event) => event.preventDefault()}
         >
           {names.map((name, i) => {

@@ -11,7 +11,7 @@ In this example, **15 applications reached an interview** and **8 are still at t
 ## What you can do
 
 - **Capture an application quickly.** Start with a company and position. Add salary, a job link, notes and a résumé filename when you have them. The résumé file stays on your device.
-- **Make the tracker fit your search.** Add custom fields, rename stages, reorder columns and filter by date or status. On desktop, press Enter to save an edit, Tab to continue or Escape to cancel.
+- **Make the tracker fit your search.** Add custom fields, rename stages, reorder columns and filter by date or status. On desktop, press Shift+Enter in Notes to open a larger editor. Press Enter to save an edit, Tab to continue or Escape to cancel.
 - **Explore your results.** Compare applications by résumé, month, status or custom fields in an interactive Sankey diagram. Inspect the records behind any count.
 - **Take your data with you.** Export filtered rows to CSV or download a JSON backup of applications, history, field definitions and preferences. The app does not yet restore JSON backups.
 

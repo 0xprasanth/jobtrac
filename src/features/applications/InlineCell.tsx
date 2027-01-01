@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { ArrowUpRight, Check, ChevronDown, X } from 'lucide-react'
+import { NotesDialog } from './Notes'
+import { openNotes } from './notesShortcut'
 import { CopyUrl } from './CopyUrl'
 import { FieldInput, Value } from './Fields'
 import {
@@ -29,6 +31,7 @@ type Props = {
 }
 export function InlineCell({ row, field, data, save, salary }: Props) {
   const [input, setInput] = useState<string>()
+  const [expanded, setExpanded] = useState(false)
   const [error, setError] = useState('')
   const button = useRef<HTMLButtonElement>(null)
   const display =
@@ -92,6 +95,20 @@ export function InlineCell({ row, field, data, save, salary }: Props) {
       </>
     )
   }
+  if (expanded)
+    return (
+      <NotesDialog
+        value={input ?? display}
+        cancel={() => {
+          setExpanded(false)
+          if (input === undefined) requestAnimationFrame(() => button.current?.focus())
+        }}
+        save={(text) => {
+          setExpanded(false)
+          finish(text)
+        }}
+      />
+    )
   if (input !== undefined)
     return (
       <div
@@ -133,6 +150,7 @@ export function InlineCell({ row, field, data, save, salary }: Props) {
             field={field}
             value={input}
             onChange={setInput}
+            onExpandNotes={() => setExpanded(true)}
             onPick={finish}
             catalog={data}
             row={row}
@@ -168,7 +186,15 @@ export function InlineCell({ row, field, data, save, salary }: Props) {
         type="button"
         aria-label={'Edit ' + label + (field !== 'company' && display ? ' · ' + display : '')}
         className="flex min-h-8 min-w-0 grow items-center justify-between gap-1 rounded px-2 text-left hover:bg-muted"
-        title={display}
+        title={
+          field === 'notes'
+            ? [display, 'Shift+Enter to expand notes'].filter(Boolean).join('\n')
+            : display
+        }
+        aria-keyshortcuts={field === 'notes' ? 'Shift+Enter' : undefined}
+        onKeyDown={
+          field === 'notes' ? (event) => openNotes(event, () => setExpanded(true)) : undefined
+        }
         onClick={() => setInput(readDraft(draft(data, row), field))}
       >
         <span className="truncate">

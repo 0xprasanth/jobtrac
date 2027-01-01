@@ -16,14 +16,19 @@ const schema = z.object({
 export type Preferences = z.infer<typeof schema>
 export const defaultLayout: Omit<Preferences, 'currency'> = {
   columnSizing: {},
-  columnVisibility: {},
+  columnVisibility: { resume: false },
   sorting: [{ id: 'date_applied', desc: true }],
 }
 
 function read(key: string): Preferences {
   try {
     const parsed = schema.safeParse(JSON.parse(localStorage.getItem(key) ?? 'null'))
-    if (parsed.success) return parsed.data
+    if (parsed.success) {
+      return {
+        ...parsed.data,
+        columnVisibility: { ...defaultLayout.columnVisibility, ...parsed.data.columnVisibility },
+      }
+    }
   } catch {
     /* Use defaults if browser storage is unavailable. */
   }
