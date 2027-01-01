@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/(applications|analytics)",
+      "source": "/(sign-in|sign-up|onbarding|applications|analytics)",
       "destination": "/index.html"
     }
   ],

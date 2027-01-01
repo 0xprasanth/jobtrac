@@ -98,7 +98,7 @@ Suggested commit — `feat(database): add application schema, access policies an
 
 - [x] Verify one confirmed account, eight default statuses, disabled public signup and row level security on all four hosted tables.
 - [x] Test login, restoration, sign-out and a subsequent reload in Chrome at desktop, tablet and phone sizes with simulated Supabase responses. Confirm the signed-out view contains no private data.
-- [ ] Confirm [live sign-in and refresh](../README.md#private-sign-in) on desktop and phone with the owner's credentials, then verify signing out on one leaves the other signed in.
+- [ ] Confirm [live sign-in and refresh](../README.md#production-signup) on desktop and phone with the owner's credentials, then verify signing out on one leaves the other signed in.
 
 Suggested commit — `feat(auth): implement private authentication and session management`
 

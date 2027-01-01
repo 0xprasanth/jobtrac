@@ -52,15 +52,23 @@ Restart `pnpm dev` after editing the file. Only use browser-safe values in `VITE
 
 If you already have a Supabase project with the tracker schema, use its URL and publishable key instead. The [hosted migration workflow](docs/DATABASE_MIGRATIONS.md#configure-hosted-targets) uses separate development and production projects. Contributors can use the local stack alone.
 
-### Private sign-in
+### Development signup
 
-Public signup is disabled in the local configuration. Create a test account once.
+New accounts must use `gmail.com`, `yahoo.com` or `hotmail.com`. Existing users can sign in with any previously registered email address.
 
-1. Open [local Supabase Studio](http://127.0.0.1:54323) or the dashboard for your own project.
-2. Go to **Authentication → Users → Add user → Create new user**. Use a test email and password and enable **Auto Confirm**.
-3. Sign in to JOBTRAC. Select **Add application**, enter a company and position, and save. Change the status to **Interview**, then open **Analytics** to see the transition.
+Run `pnpm dev` and open `/sign-up`. Enter your email and a password of at least eight characters. The local stack and hosted development project (`jobtrac-dev`) allow immediate access without verifying email ownership. Use test data only.
 
-For a private hosted instance, enable email authentication and disable public signup and anonymous sign-ins. Hosted Auth settings are managed separately from the [local configuration](supabase/config.jsonc).
+New accounts open `/onbarding` after sign-in. Enter your first name, last name and how you found JOBTRAC. Supabase Auth saves these details in your user metadata. If you leave before saving, sign in at `/sign-in` to resume. Existing accounts skip this step.
+
+Your tracker opens at `/applications` with eight default statuses. You can bookmark a filtered view, such as `/analytics?from=2026-01-01&mode=progression`. Application searches appear in the URL and browser history.
+
+Hosted Auth settings are separate from [local configuration](supabase/config.jsonc). Enable email signup in development and keep anonymous sign-ins disabled.
+
+### Production signup
+
+The production build includes **Sign up**. Supabase Auth controls whether registration is open. Enable email and password signup on the intended project and keep anonymous sign-ins disabled. Follow the [signup hook setup](docs/DATABASE_MIGRATIONS.md#enable-the-signup-domain-check) to enforce the domain list in Supabase Auth. If email confirmation is enabled, confirm the address and sign in to complete your profile.
+
+For verified email addresses, configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) and set the Site URL to the deployed HTTPS origin before enabling **Confirm Email**. Without verification, anyone can register an address they do not own. To pause registration, turn off **Allow new users to sign up** in Supabase Auth. Existing accounts can still sign in.
 
 ## Contributing
 

@@ -24,7 +24,7 @@ pnpm preview --host 127.0.0.1
 1. Confirm the target using the [migration guide](DATABASE_MIGRATIONS.md#apply-to-hosted-supabase). Compare the production reference from `pnpm db:targets` with the production browser URL and dashboard. Verify the same SQL in hosted dev before requesting production approval. The local Supabase project ID is now `jobtrac`. If you used a previous local stack, preserve its volumes and back it up before switching. Changing a local ID does not move local data.
 2. Back up an existing installation before changing the schema. Compare the migration history and dry run. Apply only reviewed pending migrations. Include `20270101105442_restrict_signup_domains.sql` and `20270101111912_generalize_signup_error.sql` after the tracker migration.
 3. Confirm row level security on all four tracker tables. Check that anonymous users have no access, authenticated policies restrict rows by owner, and history allows only owner reads through the browser API.
-4. Follow [private sign-in setup](../README.md#private-sign-in). Keep public signup and anonymous login disabled. Provision the confirmed owner once. Never share the owner password with the build or test runner.
+4. Verify the [signup domain hook](DATABASE_MIGRATIONS.md#enable-the-signup-domain-check). Review [production signup](../README.md#production-signup) on the target project. Verify that email signup is enabled, anonymous login is disabled and the confirmation setting matches the intended flow. Never share passwords with the build or test runner.
 
 ## Publish after approval
 
@@ -45,7 +45,7 @@ Publishing the repository and deploying the site require explicit owner approval
 
 ## Production acceptance
 
-- Open the HTTPS site in a private window. Verify the JOBTRAC sign-in screen appears on both the main URL and `/#analytics`. Check Vercel build logs and browser network errors.
+- Open the HTTPS site in a private window. Verify the main URL redirects to `/sign-in`. Refresh `/sign-up` and check that the signup form stays open. Visit `/analytics` and verify sign-in returns you there. Check Vercel build logs and browser network errors.
 - Sign in privately on a phone and desktop. Log one clearly named test entry on the phone. Refresh desktop, change the status, and refresh the phone. Check Analytics and download a backup. Remove only that test entry when finished.
 - Sign out on one device. Reload both and confirm only that device returns to the sign-in screen. Check Supabase Auth and Postgres logs for errors. Keep login details and personal records out of screenshots.
 - Check the Vercel and Supabase usage dashboards. Record the production URL, deployed commit and outcome of these checks privately. Only then mark Phase 12 complete and tag the verified commit `v1.0.0`.

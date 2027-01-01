@@ -177,7 +177,7 @@ Verify in dev first. A direct signup with an unsupported domain should return 40
 
 ## Seed sample applications
 
-Use [the dev-only script](../scripts/seed.ts) after setting up [both targets](#configure-hosted-targets), applying the tracker schema to dev and creating a [dev Auth user](../README.md#private-sign-in). Use a CLI account with permission to query the dev database. A publishable key alone cannot look up Auth users.
+Use [the dev-only script](../scripts/seed.ts) after setting up [both targets](#configure-hosted-targets), applying the tracker schema to dev and creating a [dev Auth user](../README.md#development-signup). Use a CLI account with permission to query the dev database. A publishable key alone cannot look up Auth users.
 
 Choose **one** selector. The default is a read-only preview. These examples use fictitious values. Prefer a UUID to keep emails out of terminal history.
 

@@ -10,12 +10,14 @@ const account = {
 
 async function mockTracker(page: Page) {
   const { api } = fixture()
+  let user = account
   await page.route('**/*', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
     if (url.hostname === '127.0.0.1') return route.continue()
     if (url.origin !== 'https://jobtrac.invalid') return route.abort()
     switch (url.pathname) {
+      case '/auth/v1/signup':
       case '/auth/v1/token':
         if (request.postDataJSON().password !== 'test-password') {
           return route.fulfill({
@@ -27,17 +29,26 @@ async function mockTracker(page: Page) {
             json: { code: 'invalid_credentials', message: 'Invalid credentials' },
           })
         }
+        if (url.pathname === '/auth/v1/signup') {
+          user = { ...account, user_metadata: request.postDataJSON().data }
+        }
         return route.fulfill({
           json: {
             access_token: 'test-access',
             refresh_token: 'test-refresh',
             token_type: 'bearer',
             expires_in: 3600,
-            user: account,
+            user,
           },
         })
       case '/auth/v1/user':
-        return route.fulfill({ json: account })
+        if (request.method() === 'PUT') {
+          user = {
+            ...user,
+            user_metadata: { ...user.user_metadata, ...request.postDataJSON().data },
+          }
+        }
+        return route.fulfill({ json: user })
       case '/auth/v1/logout':
       case '/rest/v1/rpc/ensure_default_statuses':
         return route.fulfill({ status: 204 })
@@ -54,6 +65,92 @@ async function signIn(page: Page, password = 'test-password') {
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
+
+test('auth links support refresh, back and forward without sharing passwords', async ({ page }) => {
+  await mockTracker(page)
+  await page.goto('/')
+  await expect(page).toHaveURL('/sign-in')
+  await page.getByLabel('Password', { exact: true }).fill('private')
+  await page.getByRole('link', { name: 'Sign up' }).click()
+  await expect(page).toHaveURL('/sign-up')
+  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL('/sign-in')
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  await page.goForward()
+  await expect(page).toHaveURL('/sign-up')
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL('/sign-in')
+})
+
+test('signup resumes onboarding until the profile is saved, then skips it', async ({ page }) => {
+  await mockTracker(page)
+  await page.goto('/sign-up')
+  const email = page.getByLabel('Email', { exact: true })
+  await email.fill(account.email)
+  const password = page.getByLabel('Password', { exact: true })
+  await password.fill('short')
+  const submit = page.getByRole('button', { name: 'Create account' })
+  await submit.click()
+  expect(await password.evaluate((input: HTMLInputElement) => input.validity.tooShort)).toBe(true)
+  await password.fill('test-password')
+  await submit.click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'Please use a different email address, such as Gmail, to sign up.',
+  )
+  await expect(page.locator('form')).not.toContainText(/gmail[.]com|yahoo[.]com|hotmail[.]com/i)
+  await email.fill('tester@yahoo.com')
+  const signup = page.waitForRequest('https://jobtrac.invalid/auth/v1/signup')
+  await submit.click()
+  expect((await signup).postDataJSON()).toMatchObject({
+    email: 'tester@yahoo.com',
+    password: 'test-password',
+    data: { onboarding_pending: true },
+  })
+  await expect(page).toHaveURL('/onbarding')
+  await page.reload()
+  const first = page.getByLabel('First name')
+  await expect(first).toBeVisible()
+  await page.setViewportSize({ width: 375, height: 812 })
+  await first.fill('   ')
+  await page.getByLabel('Last name').fill('Shah')
+  await page.getByLabel('How did you find JOBTRAC?').selectOption('LinkedIn')
+  const save = page.getByRole('button', { name: 'Open my tracker' })
+  await save.click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await first.fill('Dev')
+  await expect(page).toHaveURL('/onbarding')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const update = page.waitForRequest(
+    (request) => request.url().endsWith('/auth/v1/user') && request.method() === 'PUT',
+  )
+  await save.click()
+  expect((await update).postDataJSON().data).toEqual({
+    first_name: 'Dev',
+    last_name: 'Shah',
+    referral_source: 'LinkedIn',
+    onboarding_pending: false,
+  })
+  await expect(page).toHaveURL('/applications')
+  await page.goto('/onbarding')
+  await expect(page).toHaveURL('/applications')
+  await expect(page.getByText('No applications yet')).toBeVisible()
+})
+
+test('sign-in restores an analytics link and sign-out clears its query', async ({ page }) => {
+  await mockTracker(page)
+  await page.goto('/analytics?from=2026-01-01&mode=progression')
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  expect(new URL(page.url()).pathname).toBe('/sign-in')
+  await signIn(page)
+  await expect(page).toHaveURL('/analytics?from=2026-01-01&mode=progression')
+  await expect(page.getByLabel('Applied from')).toHaveValue('2026-01-01')
+  await page.getByRole('button', { name: /Account menu/ }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL('/sign-in')
+})
 
 test('private login, empty workspace, session restore and local sign-out', async ({ page }) => {
   await mockTracker(page)

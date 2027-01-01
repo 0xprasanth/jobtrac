@@ -1,10 +1,12 @@
 import { Loading } from '@/components/ui/states'
 import { useEffect, useState } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
+import { Redirect, useLocation } from 'wouter'
 import { AuthLayout } from '@/features/auth/AuthLayout'
 import { SignIn } from '@/features/auth/SignIn'
 import { PrivateTracker } from '@/features/auth/PrivateTracker'
 import type { TrackerClient } from '@/lib/supabase'
+import { authLink, workspaceLink } from '@/lib/routes'
 
 export function App({ client }: { client: TrackerClient | null }) {
   if (client) return <SessionGate client={client} />
@@ -21,14 +23,15 @@ export function App({ client }: { client: TrackerClient | null }) {
 
 function SessionGate({ client }: { client: TrackerClient }) {
   // undefined means the SDK hasn't finished restoring the browser session yet.
-  const [session, setSession] = useState<Session | null>()
+  const [auth, setAuth] = useState<{ event: AuthChangeEvent; session: Session | null }>()
+  const session = auth?.session
   const [expired, setExpired] = useState(false)
 
   useEffect(() => {
     const {
       data: { subscription },
-    } = client.auth.onAuthStateChange((_event, current) => {
-      setSession(current)
+    } = client.auth.onAuthStateChange((event, session) => {
+      setAuth({ event, session })
       setExpired(false)
     })
     return () => subscription.unsubscribe()
@@ -44,7 +47,7 @@ function SessionGate({ client }: { client: TrackerClient }) {
     return () => window.clearTimeout(timer)
   }, [session])
 
-  if (session === undefined)
+  if (!auth)
     return (
       <AuthLayout>
         <Loading>Checking your session…</Loading>
@@ -53,10 +56,37 @@ function SessionGate({ client }: { client: TrackerClient }) {
   if (!session || expired)
     return (
       <AuthLayout>
-        <SignIn client={client} expired={expired} />
+        <AuthPages client={client} expired={expired} signedOut={auth.event === 'SIGNED_OUT'} />
       </AuthLayout>
     )
 
   // Remount the entire private subtree on identity changes, releasing all user state.
   return <PrivateTracker key={session.user.id} client={client} />
+}
+
+function AuthPages({
+  client,
+  expired,
+  signedOut,
+}: {
+  client: TrackerClient
+  expired: boolean
+  signedOut: boolean
+}) {
+  const [path] = useLocation()
+  const [email, setEmail] = useState('')
+  if (path !== '/sign-in' && path !== '/sign-up') {
+    const to = signedOut ? '/sign-in' : authLink('/sign-in', workspaceLink(location))
+    return <Redirect replace to={to} />
+  }
+  return (
+    <SignIn
+      key={path}
+      client={client}
+      expired={expired}
+      creating={path === '/sign-up'}
+      email={email}
+      onEmailChange={setEmail}
+    />
+  )
 }

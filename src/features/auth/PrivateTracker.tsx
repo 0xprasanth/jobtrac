@@ -3,10 +3,13 @@ import { LogOut } from 'lucide-react'
 import { ErrorState, Loading } from '@/components/ui/states'
 import type { TrackerClient } from '@/lib/supabase'
 import { AuthLayout } from './AuthLayout'
+import { Onboarding } from './Onboarding'
 
 const Workspace = lazy(() => import('@/components/layout/Workspace'))
 
-type Access = { state: 'checking' | 'failed' } | { state: 'ready'; email: string; userId: string }
+type Access =
+  | { state: 'checking' | 'onboarding' | 'failed' }
+  | { state: 'ready'; email: string; userId: string }
 
 export function PrivateTracker({ client }: { client: TrackerClient }) {
   const [access, setAccess] = useState<Access>({ state: 'checking' })
@@ -31,6 +34,10 @@ export function PrivateTracker({ client }: { client: TrackerClient }) {
         }
         throw error
       }
+      if (user.user_metadata?.onboarding_pending === true) {
+        setAccess({ state: 'onboarding' })
+        return
+      }
       const result = await client.rpc('ensure_default_statuses').abortSignal(signal)
       if (signal.aborted) return
       if (result.status === 401) {
@@ -46,6 +53,11 @@ export function PrivateTracker({ client }: { client: TrackerClient }) {
     return () => controller.abort()
   }, [client, attempt])
 
+  function checkAccess() {
+    setAccess({ state: 'checking' })
+    setAttempt((current) => current + 1)
+  }
+
   async function signOut() {
     setLeaving(true)
     setLogoutError(false)
@@ -57,6 +69,20 @@ export function PrivateTracker({ client }: { client: TrackerClient }) {
     } finally {
       setLeaving(false)
     }
+  }
+
+  if (access.state === 'onboarding') {
+    return (
+      <AuthLayout>
+        <Onboarding
+          client={client}
+          onComplete={checkAccess}
+          onSignOut={signOut}
+          leaving={leaving}
+          logoutError={logoutError}
+        />
+      </AuthLayout>
+    )
   }
 
   if (leaving || access.state === 'checking')
@@ -88,13 +114,7 @@ export function PrivateTracker({ client }: { client: TrackerClient }) {
 
   return (
     <AuthLayout>
-      <ErrorState
-        title="Tracker unavailable"
-        onRetry={() => {
-          setAccess({ state: 'checking' })
-          setAttempt((current) => current + 1)
-        }}
-      >
+      <ErrorState title="Tracker unavailable" onRetry={checkAccess}>
         We couldn’t open your tracker. Check your connection and try again.
       </ErrorState>
       {logoutError && (
